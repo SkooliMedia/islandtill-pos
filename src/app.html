@@ -700,15 +700,11 @@ function authView(ctx){
     <label class="field"><span>Email</span><input class="input" name="email" id="au-email" type="email" required autocomplete="username"></label><p class="form-err"></p>
     <button class="btn primary block">Send reset link</button><button type="button" class="link" data-a="authMode" data-m="in">Back to sign in</button></form>`;
   else if(mode==='up'&&ctx==='owner')body=`<form class="card login" data-form="signup" novalidate><input type="hidden" name="ctx" value="owner">
-    <div><h2>Start your free trial</h2><p class="muted small" style="margin-top:6px">14 days free. Then a monthly subscription keeps your register and back office running.</p></div>
-    <label class="field"><span>Business name</span><input class="input" name="bname" id="su-bname" required></label>
-    <label class="field"><span>Type of business</span><select class="input" name="type" id="su-type">${Object.entries(TYPES).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
-    <label class="field"><span>Your name</span><input class="input" name="owner" id="su-owner" required autocomplete="name"></label>
-    <label class="field"><span>Phone</span><input class="input" name="phone" id="su-phone" type="tel" autocomplete="tel"></label>
+    <div><h2>Create your login</h2><p class="muted small" style="margin-top:6px">IslandTill POS is by invitation. Use the email address your business was set up with, and your business links to your login automatically.</p></div>
     <label class="field"><span>Email</span><input class="input" name="email" id="su-email" type="email" required autocomplete="username"></label>
     <label class="field"><span>Password</span><input class="input" name="password" id="su-pw" type="password" required minlength="6" autocomplete="new-password"><small>At least 6 characters.</small></label>
-    <p class="form-err"></p><button class="btn primary block">Create business account</button>
-    <p class="small muted">Already have an account? <button type="button" class="link" data-a="authMode" data-m="in">Sign in</button></p></form>`;
+    <p class="form-err"></p><button class="btn primary block">Create login</button>
+    <p class="small muted">Already have a login? <button type="button" class="link" data-a="authMode" data-m="in">Sign in</button></p></form>`;
   else if(mode==='up'&&ctx==='admin')body=`<form class="card login" data-form="signup" novalidate><input type="hidden" name="ctx" value="admin">
     <div><h2>Create your admin account</h2><p class="muted small" style="margin-top:6px">Only the IslandTill POS owner’s email works here, together with the one-time setup code.</p></div>
     <label class="field"><span>Email</span><input class="input" name="email" id="sa-email" type="email" required autocomplete="username"></label>
@@ -723,19 +719,15 @@ function authView(ctx){
     <label class="field"><span>Password</span><input class="input" name="password" id="si-pw" type="password" required autocomplete="current-password"></label>
     <p class="form-err"></p><button class="btn primary block">Sign in</button>
     <button type="button" class="link small" data-a="authMode" data-m="reset">Forgot your password?</button>
-    <p class="small muted">${ctx==='owner'?'New to IslandTill POS? <button type="button" class="link" data-a="authMode" data-m="up">Create a business account</button>':ctx==='admin'?'First time? <button type="button" class="link" data-a="authMode" data-m="up">Create your admin account</button>':`No account yet? The owner creates one at <a class="link" href="${WEB_URL}" target="_blank" rel="noopener">${WEB_URL.replace(/^https:\/\/|\/$/g,'')}</a>`}</p></form>`;
+    <p class="small muted">${ctx==='owner'?'Been invited? <button type="button" class="link" data-a="authMode" data-m="up">Create your login</button>':ctx==='admin'?'First time? <button type="button" class="link" data-a="authMode" data-m="up">Create your admin account</button>':`No account yet? The owner creates one at <a class="link" href="${WEB_URL}" target="_blank" rel="noopener">${WEB_URL.replace(/^https:\/\/|\/$/g,'')}</a>`}</p></form>`;
   return`${bar(`<span class="brand">${logo()}${name}</span>`,homeBtn,dark)}<div class="center-wrap gut"><div class="auth-stack"><img class="auth-logo" src="${WORDMARK}" alt="IslandTill POS">${body}</div></div>`;
 }
 function recoveryView(){return`${bar(`<span class="brand">${logo()}IslandTill<em>POS</em></span>`,'')}<div class="center-wrap gut"><form class="card login" data-form="newPw" novalidate><div><h2>Set a new password</h2></div>
   <label class="field"><span>New password</span><input class="input" name="password" id="np-pw" type="password" required minlength="6" autocomplete="new-password"><small>At least 6 characters.</small></label>
   <p class="form-err"></p><button class="btn primary block">Save password</button></form></div>`}
 function noBizView(ctx){return`${bar(`<span class="brand">${logo()}${ctx==='pos'?'Register':'Back office'}</span>`,`${homeBtn}<button class="btn ghost sm" data-a="signOut">Sign out</button>`,ctx==='pos')}
-  <div class="center-wrap gut"><form class="card login" data-form="createBiz" novalidate><div><h2>Add your business</h2><p class="muted small" style="margin-top:6px">Signed in as ${h(SESSION.user.email)}. This account isn’t linked to a business yet. If IslandTill POS set one up for you, check that you signed in with the email they used.</p></div>
-    <label class="field"><span>Business name</span><input class="input" name="bname" id="cb-bname" required></label>
-    <label class="field"><span>Type of business</span><select class="input" name="type" id="cb-type">${Object.entries(TYPES).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label>
-    <label class="field"><span>Your name</span><input class="input" name="owner" id="cb-owner" required></label>
-    <label class="field"><span>Phone</span><input class="input" name="phone" id="cb-phone" type="tel"></label>
-    <p class="form-err"></p><button class="btn primary block">Start 14-day free trial</button></form></div>`}
+  <div class="center-wrap gut"><div class="card login"><div><h2>No business on this login</h2><p class="muted small" style="margin-top:6px">Signed in as ${h(SESSION.user.email)}. IslandTill POS is by invitation, and this email isn’t linked to a business. If you were invited, sign out and sign in with the email your business was set up with.</p></div>
+    <button class="btn primary block" data-a="signOut">Sign out</button></div></div>`}
 function bizPickView(ctx){const list=accessible(),dark=ctx==='pos';
   if(!list.length&&!IS_ADMIN)return noBizView(ctx);
   return`${bar(`<span class="brand">${logo()}${ctx==='pos'?'Register':'Back office'}</span>`,`${homeBtn}<button class="btn ghost sm" data-a="signOut">Sign out</button>`,dark)}
@@ -911,7 +903,7 @@ function viewHome(){
       <a class="door dark" href="#admin"><div class="door-art">${['active','due','grace','locked'].map((k,i)=>`<i style="height:${[50,40,32,24][i]}px;--tile:var(--${k==='active'?'good':k==='locked'?'bad':'warn'})"></i>`).join('')}</div><span class="eyebrow">For IslandTill POS</span><strong>Platform admin</strong><p>Every business on IslandTill, their plan and paid-through date, record monthly payments, suspend or restore access, edit plan prices.</p><span class="door-go">Open platform admin →</span></a>
     </section>
     <section class="card"><h2 style="margin-bottom:12px">Getting a business set up</h2><ol class="steps">
-      <li><b>Create the business account.</b> Open the Back office and tap “Create a business account”, or have IslandTill POS add the business and then sign up with the same email.</li>
+      <li><b>Get set up.</b> IslandTill POS adds your business, then you open the Back office, tap “Create your login” and sign up with the same email.</li>
       <li><b>Add items and employees.</b> Each employee gets a 4-digit code for the register.</li>
       <li><b>Set up each register.</b> Open the Register on the tablet or phone, sign in once with the owner’s account and pick the business.</li>
       <li><b>Sell.</b> Staff sign in with their codes. Sales show up in the back office on every device straight away.</li></ol></section>
@@ -1521,8 +1513,7 @@ const F={
   async signup(f,d){const ctx=d.get('ctx'),email=String(d.get('email')).trim(),password=String(d.get('password'));
     if(!/^\S+@\S+\.\S+$/.test(email))return formErr(f,'Enter a valid email.');if(password.length<6)return formErr(f,'Use a password of at least 6 characters.');
     let meta={};
-    if(ctx==='owner'){const name=String(d.get('bname')).trim(),owner=String(d.get('owner')).trim();if(!name||!owner)return formErr(f,'Enter your business name and your name.');
-      meta={pending_business:{name,type:d.get('type'),ownerName:owner,phone:String(d.get('phone')).trim()}}}
+    if(ctx==='owner'){}
     else{UI.adminCode=String(d.get('code')).trim();if(!UI.adminCode)return formErr(f,'Enter your setup code.')}
     const btn=f.querySelector('button.primary');btn.disabled=true;
     const{data,error}=await sb.auth.signUp({email,password,options:{data:meta,emailRedirectTo:WEB_URL+'#'+ctx}});
@@ -1610,7 +1601,7 @@ const F={
     await afterSignIn();render();
     openModal(`${modalHead(h(name)+' is set up')}<p>Send these steps to ${h(owner)}:</p><ol class="steps">
       <li>Open <b>${h(WEB_URL)}</b> to open the back office. Registers use the IslandTill POS Android app, or open <b>${h(WEB_URL)}register</b> on any tablet or phone and install it.</li>
-      <li>Tap “Create a business account” and sign up with <b>${h(email)}</b>. The business links to that email automatically.</li>
+      <li>Tap “Create your login” and sign up with <b>${h(email)}</b>. The business links to that email automatically.</li>
       <li>Their owner code for the register is <b class="mono" style="letter-spacing:.2em">${h(data.pin)}</b>.</li></ol>
       <p class="muted small">${trial?`Free trial until ${fmtDate(addDays(todayStr(),trial))}.`:'Payment is due today.'}</p><div class="modal-actions"><span class="grow"></span><button class="btn primary" data-a="closeModal">Done</button></div>`,'sm')},
   async plan(f,d){const p=plan(d.get('id'));const price=parseFloat(d.get('price'));if(!(price>=0))return toast('Enter a valid price');
