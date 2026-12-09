@@ -674,7 +674,7 @@ function calcTicket(lines,discount,b,redeem){
   return{sub,disc,pts,tax,total};
 }
 function cust(b,id){return id?(b.customers||[]).find(c=>c.id===id):null}
-function custStats(b){const m={};for(const r of b.receipts){if(!r.customerId||r.refunded)continue;const s=m[r.customerId]||(m[r.customerId]={visits:0,spent:0,first:r.at,last:r.at});s.visits++;s.spent+=r.total;if(r.at<s.first)s.first=r.at;if(r.at>s.last)s.last=r.at}return m}
+function custStats(b){const m={};for(const c of b.customers||[]){if(c.prevVisits||c.prevSpent||c.prevLast)m[c.id]={visits:+c.prevVisits||0,spent:+c.prevSpent||0,first:c.prevFirst||c.prevLast||null,last:c.prevLast||c.prevFirst||null}}for(const r of b.receipts){if(!r.customerId||r.refunded)continue;const s=m[r.customerId]||(m[r.customerId]={visits:0,spent:0,first:r.at,last:r.at});s.visits++;s.spent+=r.total;if(!s.first||r.at<s.first)s.first=r.at;if(!s.last||r.at>s.last)s.last=r.at}return m}
 function pts(n){return n2(n||0)}
 function curBiz(){return biz(onPOS()?UI.posBiz:UI.ownerBiz)}
 const CUST_NAMES=['Kenya Rolle','Andre Knowles','Latoya Ferguson','Marcus Bain','Shavonne Smith','Dion Cartwright','Tamika Moss','Ricardo Pinder','Natasha Sands','Jermaine Saunders','Krystal Minnis','Patrick Strachan','Monique Gibson','Darnell Lightbourne','Simone Mortimer','Terrance Major','Alexis Butler','Brandon Hanna'];
@@ -1048,8 +1048,8 @@ function ownerCustomers(b){
 }
 function custDetail(b,id){
   const c=cust(b,id);if(!c)return closeModal();const s=custStats(b)[id]||{visits:0,spent:0},recs=b.receipts.filter(r=>r.customerId===id).sort((a,x)=>x.at<a.at?-1:1);
-  openModal(`${modalHead(h(c.name),'Customer since '+fmtDate(c.createdAt))}
-  <div class="kpis"><div class="kpi"><span class="eyebrow">Visits</span><span class="v">${s.visits}</span></div><div class="kpi"><span class="eyebrow">Total spent</span><span class="v">${money(s.spent,b)}</span></div><div class="kpi"><span class="eyebrow">Average</span><span class="v">${money(s.visits?s.spent/s.visits:0,b)}</span></div><div class="kpi"><span class="eyebrow">Points</span><span class="v">${pts(c.points)}</span></div></div>
+  openModal(`${modalHead(h(c.name),'Customer since '+fmtDate(s.first&&localYmd(s.first)<c.createdAt?localYmd(s.first):c.createdAt))}
+  <div class="kpis"><div class="kpi"><span class="eyebrow">Visits</span><span class="v">${s.visits}</span></div><div class="kpi"><span class="eyebrow">Total spent</span><span class="v">${money(s.spent,b)}</span></div><div class="kpi"><span class="eyebrow">Average</span><span class="v">${money(s.visits?s.spent/s.visits:0,b)}</span></div><div class="kpi"><span class="eyebrow">Points</span><span class="v">${pts(c.points)}</span></div></div>${c.prevVisits||c.prevSpent?`<p class="small muted">Includes ${c.prevVisits||0} visit${c.prevVisits===1?'':'s'} and ${money(c.prevSpent||0,b)} from before IslandTill${c.prevSource?' ('+h(c.prevSource)+')':''}.</p>`:''}
   <dl class="info-rows"><dt>Phone</dt><dd>${h(c.phone||'—')}</dd><dt>Email</dt><dd>${h(c.email||'—')}</dd><dt>Address</dt><dd>${h(c.address||'—')}</dd><dt>Customer code</dt><dd class="mono">${h(c.code||'—')}</dd>${c.note?`<dt>Note</dt><dd>${h(c.note)}</dd>`:''}${s.last?`<dt>Last visit</dt><dd>${fmtDT(s.last)}</dd>`:''}</dl>
   <div><h3 style="margin-bottom:8px">Purchases</h3>${recs.length?`<div class="list-rows" style="max-height:240px;overflow:auto">${recs.slice(0,50).map(r=>`<button class="list-row" data-a="ownerRcpt" data-id="${r.id}"><span class="grow"><b class="mono">${h(r.no)}</b> <span class="muted small">${fmtDT(r.at)} · ${r.lines.reduce((a,l)=>a+l.qty,0)} items</span></span>${r.refunded?'<span class="pill locked">Refunded</span>':''}<span class="mono">${money(r.total,b)}</span></button>`).join('')}</div>`:'<p class="muted small">No purchases yet.</p>'}</div>
   <div class="modal-actions"><button class="btn danger" data-a="custDel" data-id="${id}">Delete</button><span class="grow"></span><button class="btn" data-a="pointsAsk" data-id="${id}">Adjust points</button><button class="btn primary" data-a="custEdit" data-id="${id}">Edit</button></div>`,'wide');
@@ -1845,7 +1845,7 @@ Object.assign(A,{imgClear(){const f=document.getElementById('it-image');if(f)f.v
 document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='it-img'||!t.files||!t.files[0])return;
   try{const url=await squarePhoto(t.files[0],240);document.getElementById('it-image').value=url;document.getElementById('it-img-prev').innerHTML=`<img src="${url}" alt="">`;document.getElementById('it-img-clear').hidden=false}catch(err){toast(errMsg(err))}});
 /* ---------- import customers from a CSV file ---------- */
-const CIMP_FIELDS=[['name','Customer name'],['first','First name'],['last','Last name'],['phone','Phone'],['email','Email'],['address','Address'],['city','City / island'],['code','Customer code'],['note','Note'],['points','Points balance']];
+const CIMP_FIELDS=[['name','Customer name'],['first','First name'],['last','Last name'],['phone','Phone'],['email','Email'],['address','Address'],['city','City / island'],['code','Customer code'],['note','Note'],['points','Points balance'],['visits','Total visits'],['spent','Total spent'],['firstVisit','First visit'],['lastVisit','Last visit']];
 function guessCustCol(headers,f){const H=headers.map(x=>String(x).toLowerCase().trim());
   const find=(...t)=>{for(const x of t){const i=H.findIndex(hh=>x instanceof RegExp?x.test(hh):hh===x);if(i>=0)return i}return -1};
   switch(f){case'name':return find('customer name','name','full name','customer','client name','contact name',/^(customer|full|client|contact) name/);
@@ -1853,12 +1853,19 @@ function guessCustCol(headers,f){const H=headers.map(x=>String(x).toLowerCase().
     case'phone':return find('phone','phone number','mobile','cell','telephone','tel',/phone|mobile|cell/);case'email':return find('email','e-mail','email address',/e-?mail/);
     case'address':return find('address','street','address 1','street address',/^address|street/);case'city':return find('city','town','island','region',/^(city|town|island)/);
     case'code':return find('customer code','code','card number','loyalty card','member id','customer id',/customer code|card/);case'note':return find('note','notes','comment','comments',/^note/);
-    case'points':return find('points balance','points','loyalty points','reward points',/points/)}return -1}
+    case'points':return find('points balance','points','loyalty points','reward points',/points/);
+    case'visits':return find('total visits','visits','number of visits','visit count','orders','total orders',/visits/);
+    case'spent':return find('total spent','spent','amount spent','lifetime spend','lifetime value','total sales','total purchases',/spent|lifetime/);
+    case'firstVisit':return find('first visit','customer since','first purchase','created','date added',/first visit|customer since|first purchase/);
+    case'lastVisit':return find('last visit','last purchase','last order','last seen',/last visit|last purchase|last order/)}return -1}
 function buildCustImport(imp){const data=imp.rows.slice(1,20001),m=imp.map,euro=imp.delim===';',get=(r,k)=>m[k]>=0?String(r[m[k]]??'').trim():'';const list=[],skipped=[];
   data.forEach((r,n)=>{let name=get(r,'name');if(!name)name=[get(r,'first'),get(r,'last')].filter(Boolean).join(' ');const email=get(r,'email').toLowerCase(),phone=get(r,'phone');
     if(!name)name=email||phone;if(!name){skipped.push(n+2);return}
-    const pts=get(r,'points');list.push({name:name.slice(0,120),phone:phone.slice(0,40),email:/^\S+@\S+\.\S+$/.test(email)?email.slice(0,160):'',address:[get(r,'address'),get(r,'city')].filter(Boolean).join(', ').slice(0,200),code:get(r,'code').slice(0,40),note:get(r,'note').slice(0,300),points:pts===''?null:Math.max(0,impNum(pts,euro))})});
+    const pts=get(r,'points'),vis=get(r,'visits'),sp=get(r,'spent');list.push({visits:vis===''?null:Math.max(0,Math.round(impNum(vis,euro))),spent:sp===''?null:Math.max(0,impNum(sp,euro)),firstVisit:impDate(get(r,'firstVisit')),lastVisit:impDate(get(r,'lastVisit')),name:name.slice(0,120),phone:phone.slice(0,40),email:/^\S+@\S+\.\S+$/.test(email)?email.slice(0,160):'',address:[get(r,'address'),get(r,'city')].filter(Boolean).join(', ').slice(0,200),code:get(r,'code').slice(0,40),note:get(r,'note').slice(0,300),points:pts===''?null:Math.max(0,impNum(pts,euro))})});
   return{list,skipped,total:data.length}}
+function impDate(v){v=String(v||'').trim();if(!v)return null;let m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/),d;
+  if(m){let y=+m[3];if(y<100)y+=2000;const a=+m[1],b2=+m[2];d=a>12?new Date(y,b2-1,a,12):new Date(y,a-1,b2,12)}else d=new Date(/^\d{4}-\d{2}-\d{2}$/.test(v)?v+'T12:00:00':v);
+  return isNaN(+d)||d.getFullYear()<1990||d>new Date(Date.now()+864e5)?null:d.toISOString()}
 function custMatch(b,c){const dg=c.phone.replace(/\D/g,'');return b.customers.find(x=>(c.code&&x.code===c.code)||(c.email&&(x.email||'').toLowerCase()===c.email)||(dg.length>=7&&(x.phone||'').replace(/\D/g,'')===dg))}
 function custImportModal(){openModal(`${modalHead('Import customers from a CSV file','Works with a customer export from Loyverse and most other POS systems or spreadsheets.')}
   <label class="drop" for="cimp-file"><b>Choose a CSV file</b><span class="muted small">You’ll check the columns before anything is imported.</span></label><input type="file" id="cimp-file" accept=".csv,.txt,text/csv" hidden>
@@ -1872,16 +1879,17 @@ function custImportMapModal(){const imp=UI.cimp,b=biz(UI.ownerBiz),hdr=imp.rows[
     <label class="check span2"><input type="checkbox" name="update" id="cimp-update" ${imp.update!==false?'checked':''}><span>Update customers that are already here (matched by customer code, email or phone)</span></label>
     ${imp.map.points>=0?`<label class="check span2"><input type="checkbox" name="pts" id="cimp-pts" ${imp.pts!==false?'checked':''}><span>Bring over points balances${b.loyaltyPct>0?'':' (loyalty points are currently off in Settings)'}</span></label>`:''}
     <div class="span2 imp-sum"><b>${add} new customer${add===1?'':'s'}</b> · ${ex} already here${plan.skipped.length?` · ${plan.skipped.length} row${plan.skipped.length===1?'':'s'} without a name, phone or email skipped`:''}</div>
-    ${plan.list.length?`<div class="span2 tbl-wrap imp-prev"><table class="tbl"><thead><tr><th>Customer</th><th>Phone</th><th>Email</th><th>Code</th><th class="num">Points</th></tr></thead><tbody>
-      ${plan.list.slice(0,8).map(c=>`<tr><td>${h(c.name)}${custMatch(b,c)?' <span class="pill neutral">Update</span>':''}<span class="sub">${h(c.address)}</span></td><td>${h(c.phone||'—')}</td><td>${h(c.email||'—')}</td><td class="mono small">${h(c.code||'—')}</td><td class="num mono">${c.points==null?'—':pts(c.points)}</td></tr>`).join('')}</tbody></table></div>${plan.list.length>8?`<p class="span2 small muted">Showing 8 of ${plan.list.length}.</p>`:''}`:''}
+    ${plan.list.length?`<div class="span2 tbl-wrap imp-prev"><table class="tbl"><thead><tr><th>Customer</th><th>Phone</th><th>Email</th><th>Code</th><th class="num">Visits</th><th class="num">Spent</th><th>Last visit</th><th class="num">Points</th></tr></thead><tbody>
+      ${plan.list.slice(0,8).map(c=>`<tr><td>${h(c.name)}${custMatch(b,c)?' <span class="pill neutral">Update</span>':''}<span class="sub">${h(c.address)}</span></td><td>${h(c.phone||'—')}</td><td>${h(c.email||'—')}</td><td class="mono small">${h(c.code||'—')}</td><td class="num">${c.visits==null?'—':c.visits}</td><td class="num mono">${c.spent==null?'—':money(c.spent,b)}</td><td>${c.lastVisit?fmtDate(localYmd(c.lastVisit)):'—'}</td><td class="num mono">${c.points==null?'—':pts(c.points)}</td></tr>`).join('')}</tbody></table></div>${plan.list.length>8?`<p class="span2 small muted">Showing 8 of ${plan.list.length}.</p>`:''}`:''}
     <p class="form-err span2"></p>
     <div class="modal-actions span2"><button type="button" class="btn" data-a="custImportAsk">Choose another file</button><span class="grow"></span><button class="btn primary" ${plan.list.length?'':'disabled'}>Import ${plan.list.length} customer${plan.list.length===1?'':'s'}</button></div></form>`,'wide')}
+function prevOf(c,ex){const o={};if(c.visits!=null)o.prevVisits=c.visits;if(c.spent!=null)o.prevSpent=r2(c.spent);if(c.firstVisit)o.prevFirst=c.firstVisit;if(c.lastVisit)o.prevLast=c.lastVisit;if(Object.keys(o).length)o.prevSource=UI.cimp&&UI.cimp.fileName||'';return o}
 Object.assign(A,{custImportAsk(){custImportModal()}});
 Object.assign(F,{custImportRun(f,d){const b=biz(UI.ownerBiz),plan=buildCustImport(UI.cimp),upd=d.get('update')==='on',usePts=d.get('pts')==='on';if(!plan.list.length)return formErr(f,'No customers found in that file.');
   let added=0,updated=0,kept=0;const counters=[],today=todayStr();
   for(const c of plan.list){const ex=custMatch(b,c);
-    if(ex){if(!upd){kept++;continue}for(const k of['phone','email','address','code','note'])if(c[k])ex[k]=c[k];if(c.name)ex.name=c.name;if(usePts&&c.points!=null&&c.points!==ex.points){ex.points=r2(c.points);counters.push(ex)}updated++}
-    else{const n={id:uid(),name:c.name,phone:c.phone,email:c.email,address:c.address,code:c.code,note:c.note,points:usePts&&c.points!=null?r2(c.points):0,createdAt:today};b.customers.push(n);if(n.points)counters.push(n);added++}}
+    if(ex){if(!upd){kept++;continue}for(const k of['phone','email','address','code','note'])if(c[k])ex[k]=c[k];if(c.name)ex.name=c.name;Object.assign(ex,prevOf(c,ex));if(usePts&&c.points!=null&&c.points!==ex.points){ex.points=r2(c.points);counters.push(ex)}updated++}
+    else{const n=Object.assign({id:uid(),name:c.name,phone:c.phone,email:c.email,address:c.address,code:c.code,note:c.note,points:usePts&&c.points!=null?r2(c.points):0,createdAt:c.firstVisit?localYmd(c.firstVisit):today},prevOf(c,{}));b.customers.push(n);if(n.points)counters.push(n);added++}}
   save();counters.forEach(c=>counterSet(b,'customer',c.id,c.points));flush();UI.cimp=null;closeModal();render();
   toast(`Imported: ${added} new, ${updated} updated${kept?`, ${kept} left as they were`:''}`)}});
 document.addEventListener('change',e=>{const t=e.target;
