@@ -290,6 +290,16 @@ button.list-row{cursor:pointer}button.list-row:hover{background:var(--surface-2)
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* islandtill */
+.tile.has-img{background-color:var(--tile);background-image:linear-gradient(to top,rgb(0 0 0/.78),rgb(0 0 0/.15) 55%,rgb(0 0 0/0)),var(--img);background-size:cover;background-position:center;justify-content:flex-end;gap:4px;box-shadow:none}
+.tile.has-img .tile-name{text-shadow:0 1px 3px rgb(0 0 0/.6)}
+.cat-tile .tile-name{font-family:var(--f-display);font-size:1.12rem;font-weight:800}
+.cat-tile:not(.has-img){background-image:linear-gradient(135deg,rgb(255 255 255/.14),rgb(0 0 0/.12))}
+.back-tile{background:var(--surface);color:var(--ink);border:1.5px dashed var(--line);box-shadow:none}
+.back-tile .tile-foot{color:var(--muted)}
+.img-pick{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.img-prev{width:84px;height:84px;border-radius:12px;border:1.5px dashed var(--line);display:grid;place-items:center;overflow:hidden;background:var(--surface);flex:none;text-align:center}
+.img-prev img{width:100%;height:100%;object-fit:cover}
+.thumb{width:28px;height:28px;border-radius:6px;object-fit:cover;vertical-align:middle;margin-right:8px}
 .drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:26px 16px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;text-align:center;background:var(--surface)}
 .drop:hover{border-color:var(--accent);background:var(--accent-soft)}
 .imp-sum{background:var(--surface-2);border-radius:10px;padding:10px 14px;font-size:.92rem}
@@ -851,7 +861,7 @@ function pinScreen(b){
     <div class="clocked"><span class="muted small">On the clock:</span>${on.length?on.map(e=>`<span class="chip">${h(e.name)}</span>`).join(''):'<span class="small muted">nobody yet</span>'}</div>
   </div></div>`;
 }
-function catChips(b){return[`<button class="chip ${UI.cat==='all'?'on':''}" data-a="cat" data-id="all">All items</button>`].concat(b.categories.map(c=>`<button class="chip ${UI.cat===c.id?'on':''}" data-a="cat" data-id="${c.id}">${h(c.name)}</button>`)).join('')}
+function catChips(b){return[`<button class="chip ${UI.cat==='home'?'on':''}" data-a="cat" data-id="home">Categories</button>`,`<button class="chip ${UI.cat==='all'?'on':''}" data-a="cat" data-id="all">All items</button>`].concat(b.categories.map(c=>`<button class="chip ${UI.cat===c.id?'on':''}" data-a="cat" data-id="${c.id}">${h(c.name)}</button>`)).join('')}
 function posMain(b){
   const e=emp(b,UI.emp);
   return`<header class="bar gut dark"><span class="brand">${logo()}</span><span class="bar-title">${h(b.name)}</span>
@@ -862,10 +872,16 @@ function posMain(b){
     <aside class="ticket ${UI.ticketOpen?'open':''}" id="ticket" aria-label="Current ticket"></aside></div>
   <button class="ticket-bar" id="ticket-bar" data-a="toggleTicket"></button>`;
 }
+function itemTile(i,b){return`<button class="tile ${i.image?'has-img':''}" data-a="addItem" data-id="${i.id}" style="--tile:${i.color}${i.image?`;--img:url(${i.image})`:''}"><span class="tile-name">${h(i.name)}</span><span class="tile-foot"><span class="mono">${money(i.price,b)}</span>${i.track?`<span class="stock ${i.stock<=5?'low':''}">${i.stock<=0?'Out':i.stock+' left'}</span>`:''}${(i.modifierIds||[]).length?'<span class="stock">+ options</span>':''}</span>${i.ageCheck?'<span class="age">18+</span>':''}</button>`}
+function catTile(id,name,color,items){const pic=items.find(i=>i.image);
+  return`<button class="tile cat-tile ${pic?'has-img':''}" data-a="cat" data-id="${id}" style="--tile:${color}${pic?`;--img:url(${pic.image})`:''}"><span class="tile-name">${h(name)}</span><span class="tile-foot">${items.length} item${items.length===1?'':'s'}</span></button>`}
 function renderGrid(){
   const b=biz(UI.posBiz),g=document.getElementById('grid');if(!g)return;const q=UI.q.trim().toLowerCase();
-  const items=b.items.filter(i=>(UI.cat==='all'||i.catId===UI.cat)&&(!q||i.name.toLowerCase().includes(q)||(i.sku&&i.sku.toLowerCase().includes(q))));
-  g.innerHTML=items.length?items.map(i=>`<button class="tile" data-a="addItem" data-id="${i.id}" style="--tile:${i.color}"><span class="tile-name">${h(i.name)}</span><span class="tile-foot"><span class="mono">${money(i.price,b)}</span>${i.track?`<span class="stock ${i.stock<=5?'low':''}">${i.stock<=0?'Out':i.stock+' left'}</span>`:''}${(i.modifierIds||[]).length?'<span class="stock">+ options</span>':''}</span>${i.ageCheck?'<span class="age">18+</span>':''}</button>`).join(''):`<p class="empty" style="grid-column:1/-1">No items match “${h(UI.q)}”.</p>`;
+  if(!q&&UI.cat==='home'){const cats=b.categories.map(c=>[c,b.items.filter(i=>i.catId===c.id)]).filter(([,its])=>its.length),loose=b.items.filter(i=>!b.categories.some(c=>c.id===i.catId));
+    g.innerHTML=b.items.length?[catTile('all','All items','#3b4a63',b.items)].concat(cats.map(([c,its])=>catTile(c.id,c.name,c.color,its)),loose.length?[catTile('none','Other',TILE[7],loose)]:[]).join(''):'<p class="empty" style="grid-column:1/-1">No items yet. Add them in the back office under Items.</p>';return}
+  const items=b.items.filter(i=>(q||UI.cat==='all'||(UI.cat==='none'?!b.categories.some(c=>c.id===i.catId):i.catId===UI.cat))&&(!q||i.name.toLowerCase().includes(q)||(i.sku&&i.sku.toLowerCase().includes(q))));
+  const back=!q?'<button class="tile back-tile" data-a="cat" data-id="home"><span class="tile-name">← Back</span><span class="tile-foot">All categories</span></button>':'';
+  g.innerHTML=back+(items.length?items.map(i=>itemTile(i,b)).join(''):`<p class="empty" style="grid-column:1/-1">${q?`No items match “${h(UI.q)}”.`:'No items in this category.'}</p>`);
 }
 function renderTicket(){
   const b=biz(UI.posBiz),el=document.getElementById('ticket');if(!el)return;
@@ -1063,7 +1079,7 @@ function ownerItems(b){
   return`<div class="page"><div class="page-head"><div><h1>Items</h1><p class="muted">${b.items.length} items in ${b.categories.length} categories. Tile colours show on the register.</p></div><div class="actions"><button class="btn" data-a="importAsk">Import from CSV</button><button class="btn" data-a="catManage">Categories</button><button class="btn primary" data-a="itemEdit">Add item</button></div></div>
   <div class="chips"><button class="chip ${UI.itemCat==='all'?'on':''}" data-a="itemCat" data-id="all">All</button>${b.categories.map(c=>`<button class="chip ${UI.itemCat===c.id?'on':''}" data-a="itemCat" data-id="${c.id}">${h(c.name)}</button>`).join('')}</div>
   <div class="card flush"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Category</th><th>Barcode</th><th class="num">Price</th><th class="num">Cost</th><th class="num">Margin</th><th class="num">In stock</th></tr></thead><tbody>
-  ${list.length?list.map(i=>{const c=b.categories.find(x=>x.id===i.catId);const m=i.price?Math.round((i.price-i.cost)/i.price*100):0;return`<tr class="click" data-a="itemEdit" data-id="${i.id}"><td><span class="swatch" style="--sw:${i.color}"></span><b>${h(i.name)}</b>${i.ageCheck?' <span class="pill neutral">18+ ID</span>':''}${(i.modifierIds||[]).length?`<span class="sub">Modifiers: ${i.modifierIds.map(id=>(b.modifiers.find(m=>m.id===id)||{}).name).filter(Boolean).map(h).join(', ')}</span>`:''}</td><td>${h(c?c.name:'—')}</td><td class="mono small">${h(i.sku||'—')}</td><td class="num mono">${money(i.price,b)}</td><td class="num mono">${money(i.cost,b)}</td><td class="num">${m}%</td><td class="num">${i.track?(i.stock<=5?`<span class="pill ${i.stock<=0?'locked':'due'}">${i.stock}</span>`:i.stock):'<span class="muted">Not tracked</span>'}</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">No items in this category yet.</td></tr>'}
+  ${list.length?list.map(i=>{const c=b.categories.find(x=>x.id===i.catId);const m=i.price?Math.round((i.price-i.cost)/i.price*100):0;return`<tr class="click" data-a="itemEdit" data-id="${i.id}"><td>${i.image?`<img class="thumb" src="${i.image}" alt="">`:`<span class="swatch" style="--sw:${i.color}"></span>`}<b>${h(i.name)}</b>${i.ageCheck?' <span class="pill neutral">18+ ID</span>':''}${(i.modifierIds||[]).length?`<span class="sub">Modifiers: ${i.modifierIds.map(id=>(b.modifiers.find(m=>m.id===id)||{}).name).filter(Boolean).map(h).join(', ')}</span>`:''}</td><td>${h(c?c.name:'—')}</td><td class="mono small">${h(i.sku||'—')}</td><td class="num mono">${money(i.price,b)}</td><td class="num mono">${money(i.cost,b)}</td><td class="num">${m}%</td><td class="num">${i.track?(i.stock<=5?`<span class="pill ${i.stock<=0?'locked':'due'}">${i.stock}</span>`:i.stock):'<span class="muted">Not tracked</span>'}</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">No items in this category yet.</td></tr>'}
   </tbody></table></div></div></div>`;
 }
 function itemModal(b,id){
@@ -1071,6 +1087,7 @@ function itemModal(b,id){
   const col=i.color||(b.categories.find(c=>c.id===i.catId)||{color:TILE[0]}).color;
   openModal(`${modalHead(id?'Edit item':'Add item')}<form data-form="item" class="form-grid" novalidate><input type="hidden" name="id" value="${id||''}">
     <label class="field span2"><span>Name</span><input class="input" name="name" id="it-name" required value="${h(i.name)}" ${id?'':'autofocus'}></label>
+    <div class="field span2"><span>Photo</span><div class="img-pick"><div class="img-prev" id="it-img-prev">${i.image?`<img src="${i.image}" alt="">`:'<span class="muted small">No photo</span>'}</div><div class="actions"><label class="btn sm" for="it-img">${i.image?'Change photo':'Add photo'}</label><input type="file" id="it-img" accept="image/*" hidden><button type="button" class="btn sm danger" data-a="imgClear" ${i.image?'':'hidden'} id="it-img-clear">Remove</button></div></div><input type="hidden" name="image" id="it-image" value="${h(i.image||'')}"><small>Shown on the item’s register tile. Square photos work best.</small></div>
     <label class="field"><span>Category</span><select class="input" name="catId" id="it-cat">${b.categories.map(c=>`<option value="${c.id}" ${c.id===i.catId?'selected':''}>${h(c.name)}</option>`).join('')}</select></label>
     <label class="field"><span>Barcode / SKU</span><input class="input mono" name="sku" id="it-sku" value="${h(i.sku)}" placeholder="Optional"></label>
     <label class="field"><span>Price (${h(b.currency)})</span><input class="input mono" name="price" id="it-price" type="number" step="0.01" min="0" required value="${i.price}"><small>${b.taxIncluded?'Including':'Before'} ${b.taxRate}% VAT</small></label>
@@ -1303,12 +1320,12 @@ const A={
   async pairPos(t){if(t.disabled)return;t.disabled=true;const id=t.dataset.id;
     const{data,error}=await sb.rpc('register_device',{p_business:id});
     if(error){t.disabled=false;return toast(errMsg(error))}
-    lsSet(DEVICE_KEY,{bizId:id,no:data,seq:0});Object.assign(UI,{posBiz:id,emp:null,pin:'',pinErr:'',ticket:newTicket(),cat:'all',q:''});render()},
+    lsSet(DEVICE_KEY,{bizId:id,no:data,seq:0});Object.assign(UI,{posBiz:id,emp:null,pin:'',pinErr:'',ticket:newTicket(),cat:'home',q:''});render()},
   unpair(t){if(t&&t.dataset&&!armed(t,'Tap again to change business'))return;lsSet(DEVICE_KEY,null);UI.posBiz=null;UI.emp=null;UI.pin='';render()},
   pinMode(t){UI.pinMode=t.dataset.m;UI.pin='';UI.pinErr='';render()},
   pinKey(t){UI.pinErr='';UI.pin=padKey(UI.pin,t.dataset.k);if(UI.pin.length===4)return submitPin();render()},
   lockPos(){UI.emp=null;UI.pin='';UI.pinErr='';UI.pinMode='in';UI.ticketOpen=false;render()},
-  cat(t){UI.cat=t.dataset.id;document.getElementById('cats').innerHTML=catChips(biz(UI.posBiz));renderGrid()},
+  cat(t){UI.cat=t.dataset.id;if(UI.q){UI.q='';const si=document.getElementById('pos-search');if(si)si.value=''}document.getElementById('cats').innerHTML=catChips(biz(UI.posBiz));renderGrid();const g=document.getElementById('grid');if(g)g.scrollTop=0},
   addItem(t){const b=biz(UI.posBiz),it=itemById(b,t.dataset.id);if(!it)return;const sets=itemSets(b,it);if(sets.length)return modModal(b,it,sets);pushLine(it,[])},
   qty(t){const i=+t.dataset.i,d=+t.dataset.d,l=UI.ticket.lines[i];if(!l)return;
     if(d>0){l.qty++;return renderTicket()}
@@ -1452,7 +1469,7 @@ const F={
   item(f,d){const b=biz(UI.ownerBiz),id=d.get('id'),name=String(d.get('name')).trim(),price=parseFloat(d.get('price')),sku=String(d.get('sku')).trim();
     if(!name)return formErr(f,'Give the item a name.');if(!(price>=0))return formErr(f,'Enter a price.');
     if(sku&&b.items.some(i=>i.id!==id&&i.sku===sku))return formErr(f,`Barcode ${sku} is already used by another item.`);
-    const data={name,catId:d.get('catId'),price:r2(price),cost:r2(parseFloat(d.get('cost'))||0),sku,track:d.get('track')==='on',stock:parseInt(d.get('stock'),10)||0,ageCheck:d.get('age')==='on',color:d.get('color')||TILE[0],modifierIds:d.getAll('mods')};
+    const data={name,catId:d.get('catId'),price:r2(price),cost:r2(parseFloat(d.get('cost'))||0),sku,track:d.get('track')==='on',stock:parseInt(d.get('stock'),10)||0,ageCheck:d.get('age')==='on',color:d.get('color')||TILE[0],modifierIds:d.getAll('mods'),image:d.get('image')||null};
     const old=id?itemById(b,id):null,oldStock=old?old.stock:0;let nid=id;if(old)Object.assign(old,data);else{nid=uid();b.items.push(Object.assign({id:nid},data))}save();if(data.stock!==oldStock){counterSet(b,'item',nid,data.stock);flush()}closeModal();render();toast(id?'Item saved':'Item added')},
   cat(f,d){const b=biz(UI.ownerBiz),name=String(d.get('name')).trim();if(!name)return;if(b.categories.some(c=>c.name.toLowerCase()===name.toLowerCase())){document.getElementById('cat-err').textContent='That category already exists.';return}
     b.categories.push({id:uid(),name,color:TILE[b.categories.length%TILE.length]});save();render();catModal(b)},
@@ -1818,6 +1835,14 @@ document.addEventListener('change',e=>{const t=e.target;
       UI.imp={rows:p.rows,delim:p.delim,map,fileName:file.name};importMapModal()};fr.onerror=()=>toast('Couldn’t read that file.');fr.readAsText(file)}
   else if(t.form&&t.form.id==='imp-form'){const fd=new FormData(t.form);IMP_FIELDS.forEach(([k])=>UI.imp.map[k]=+fd.get('m_'+k));UI.imp.update=fd.get('update')==='on';UI.imp.age=fd.get('age')==='on';importMapModal()}});
 
+/* ---------- item photos ---------- */
+function squarePhoto(file,size){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('Couldn’t read that file.'));
+  fr.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error('That file isn’t a photo IslandTill can read. Use a JPG or PNG.'));
+    img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,size,size);
+      const s=Math.max(size/img.width,size/img.height),w=img.width*s,hh=img.height*s;x.drawImage(img,(size-w)/2,(size-hh)/2,w,hh);res(c.toDataURL('image/jpeg',.78))};img.src=fr.result};fr.readAsDataURL(file)})}
+Object.assign(A,{imgClear(){const f=document.getElementById('it-image');if(f)f.value='';document.getElementById('it-img-prev').innerHTML='<span class="muted small">No photo</span>';document.getElementById('it-img-clear').hidden=true}});
+document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='it-img'||!t.files||!t.files[0])return;
+  try{const url=await squarePhoto(t.files[0],240);document.getElementById('it-image').value=url;document.getElementById('it-img-prev').innerHTML=`<img src="${url}" alt="">`;document.getElementById('it-img-clear').hidden=false}catch(err){toast(errMsg(err))}});
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const fn=A[t.dataset.a];if(fn){e.preventDefault();fn(t,e)}});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const fn=F[f.dataset.form];if(fn)fn(f,new FormData(f))});
@@ -1846,7 +1871,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- init ---------- */
 let S={platform:{graceDays:5,payInstructions:'',plans:[],payments:[]},businesses:[]};
-const UI={posBiz:null,emp:null,pin:'',pinMode:'in',pinErr:'',ticket:newTicket(),ticketOpen:false,cat:'all',q:'',pay:{method:'cash'},ov:null,refund:null,
+const UI={posBiz:null,emp:null,pin:'',pinMode:'in',pinErr:'',ticket:newTicket(),ticketOpen:false,cat:'home',q:'',pay:{method:'cash'},ov:null,refund:null,
   ownerBiz:null,ownerTab:'dashboard',range:7,itemCat:'all',showCodes:false,adminTab:'businesses',adminFilter:'all',
   authMode:'in',authNotice:'',recovery:false,adminCode:null,dirty:false};
 const LOADERR={};
