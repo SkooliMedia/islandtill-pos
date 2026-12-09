@@ -16,3 +16,22 @@
   for = "/hq/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+
+[[redirects]]
+  from = "/register"
+  to = "/register/"
+  status = 301
+[[redirects]]
+  from = "/pos"
+  to = "/register/"
+  status = 301
+
+[[headers]]
+  for = "/register/*"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/register/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Service-Worker-Allowed = "/register/"

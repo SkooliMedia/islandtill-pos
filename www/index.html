@@ -1584,7 +1584,7 @@ const F={
     if(d.get('free')==='on')await sb.from('businesses').update({complimentary:true}).eq('id',data.id);
     await afterSignIn();render();
     openModal(`${modalHead(h(name)+' is set up')}<p>Send these steps to ${h(owner)}:</p><ol class="steps">
-      <li>Open <b>${h(WEB_URL)}</b> to open the back office. Registers use the IslandTill POS Android app.</li>
+      <li>Open <b>${h(WEB_URL)}</b> to open the back office. Registers use the IslandTill POS Android app, or open <b>${h(WEB_URL)}register</b> on any tablet or phone and install it.</li>
       <li>Tap “Create a business account” and sign up with <b>${h(email)}</b>. The business links to that email automatically.</li>
       <li>Their owner code for the register is <b class="mono" style="letter-spacing:.2em">${h(data.pin)}</b>.</li></ol>
       <p class="muted small">${trial?`Free trial until ${fmtDate(addDays(todayStr(),trial))}.`:'Payment is due today.'}</p><div class="modal-actions"><span class="grow"></span><button class="btn primary" data-a="closeModal">Done</button></div>`,'sm')},
