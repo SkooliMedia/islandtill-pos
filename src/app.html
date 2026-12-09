@@ -384,7 +384,8 @@ button.list-row{cursor:pointer}button.list-row:hover{background:var(--surface-2)
 .rs-grid .paper-wrap{position:sticky;top:0}
 .rs-checks{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin:0}
 .logo-pick{min-height:64px;border:1.5px dashed var(--line);border-radius:10px;display:grid;place-items:center;padding:10px;background:var(--surface)}
-.logo-pick img{max-height:80px;max-width:100%;object-fit:contain}
+.logo-pick img{max-height:110px;max-width:100%;object-fit:contain}
+.logo-pick.checker{background-color:#fff;background-image:linear-gradient(45deg,#e6e9ef 25%,transparent 25%,transparent 75%,#e6e9ef 75%),linear-gradient(45deg,#e6e9ef 25%,transparent 25%,transparent 75%,#e6e9ef 75%);background-size:16px 16px;background-position:0 0,8px 8px}
 .code{background:var(--surface-2);border-radius:8px;padding:12px;overflow-x:auto;font:500 .8rem/1.5 var(--f-mono);white-space:pre;margin:0;user-select:all}
 #new-key{white-space:pre-wrap;word-break:break-all}
 .dev-doc{display:flex;flex-direction:column;gap:10px;margin-top:12px;font-size:.9rem}
@@ -1634,9 +1635,9 @@ function sampleReceipt(b){const its=b.items.slice(0,3);const lines=its.length?it
 function ownerReceiptSetup(b){const cf=rcfg(b),chk=(k,l)=>`<label class="check"><input type="checkbox" name="${k}" id="rs-${k}" ${cf[k]?'checked':''}><span>${l}</span></label>`;
   return`<div class="page"><div class="page-head"><div><h1>Receipt setup</h1><p class="muted">How your printed and on-screen receipts look. The preview updates as you type.</p></div></div>
   <div class="rs-grid"><form class="card" data-form="receiptSetup" id="rs-form" novalidate style="display:flex;flex-direction:column;gap:14px">
-    <div class="field"><span>Logo</span><div class="logo-pick">${b.logo?`<img src="${b.logo}" alt="Your logo">`:'<span class="muted small">No logo yet</span>'}</div>
+    <div class="field"><span>Logo</span><div class="logo-pick checker">${b.logo?`<img src="${b.logo}" alt="Your logo">`:'<span class="muted small">No logo yet</span>'}</div>
       <div class="actions"><label class="btn sm" for="rs-logo">${b.logo?'Change logo':'Upload logo'}</label><input type="file" id="rs-logo" accept="image/*" hidden>${b.logo?'<button type="button" class="btn sm danger" data-a="logoRemove">Remove</button>':''}</div>
-      <small>PNG or JPG. A logo on a white or clear background prints best on receipt printers.</small></div>
+      ${UI.logoOrig&&UI.logoOrig.id===b.id&&UI.logoOrig.removed?'<p class="small muted" style="margin:6px 0 0">Background removed. <button type="button" class="link" data-a="logoUndo">Undo</button></p>':''}<small>PNG or JPG. IslandTill removes a plain background automatically and saves a clear PNG.</small></div>
     <label class="field"><span>Header lines</span><textarea class="input" name="header" id="rs-header" rows="3" placeholder="e.g. Open daily 8am to 10pm&#10;www.yourbusiness.com">${h(cf.header)}</textarea><small>Printed under your business name, one line each.</small></label>
     <label class="field"><span>Footer</span><input class="input" name="footer" id="rs-footer" value="${h(b.receiptFooter)}"></label>
     <label class="field"><span>Tax ID (TIN)</span><input class="input mono" name="tin" id="rs-tin" value="${h(cf.tin)}" placeholder="Optional"></label>
@@ -1654,6 +1655,55 @@ function shrinkImage(file,maxW,maxH){return new Promise((res,rej)=>{const fr=new
     img.onload=()=>{const s=Math.min(1,maxW/img.width,maxH/img.height),w=Math.max(1,Math.round(img.width*s)),hh=Math.max(1,Math.round(img.height*s));
       const c=document.createElement('canvas');c.width=w;c.height=hh;c.getContext('2d').drawImage(img,0,0,w,hh);
       let out=c.toDataURL('image/png');if(out.length>250000)out=c.toDataURL('image/jpeg',.85);res(out)};img.src=fr.result};fr.readAsDataURL(file)})}
+
+/* ---------- logo: strip a plain background, keep a crisp transparent PNG ---------- */
+function loadImg(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('Couldn’t read that file.'));
+  fr.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error('That file isn’t an image IslandTill can read. Use a PNG or JPG.'));img.onload=()=>res(img);img.src=fr.result};fr.readAsDataURL(file)})}
+function logoCanvas(img,max){const s=Math.min(1,max/Math.max(img.width,img.height)),w=Math.max(1,Math.round(img.width*s)),hh=Math.max(1,Math.round(img.height*s));
+  const c=document.createElement('canvas');c.width=w;c.height=hh;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(img,0,0,w,hh);return c}
+// Returns {url, removed, reason}. Works on logos with a plain (single-colour) background; leaves photos alone.
+function stripBackground(c){const w=c.width,hh=c.height,x=c.getContext('2d',{willReadFrequently:true}),im=x.getImageData(0,0,w,hh),d=im.data,N=w*hh;
+  // 1. look at the border
+  const border=[];for(let i=0;i<w;i++){border.push(i,(hh-1)*w+i)}for(let j=1;j<hh-1;j++){border.push(j*w,j*w+w-1)}
+  let clear=0;const buckets=new Map();
+  for(const p of border){const i=p*4;if(d[i+3]<24){clear++;continue}const k=(d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4);buckets.set(k,(buckets.get(k)||0)+1)}
+  if(clear>border.length*.6)return{removed:false,reason:'clear'};
+  let best=0,bk=0;for(const[k,n]of buckets)if(n>best){best=n;bk=k}
+  // merge neighbouring shades (anti-aliasing / JPEG noise) and take the average colour
+  let r=0,g=0,bb=0,n=0;for(const p of border){const i=p*4;if(d[i+3]<24)continue;const k=(d[i]>>4)<<8|(d[i+1]>>4)<<4|(d[i+2]>>4);
+    if(Math.abs((k>>8)-(bk>>8))<=1&&Math.abs((k>>4&15)-(bk>>4&15))<=1&&Math.abs((k&15)-(bk&15))<=1){r+=d[i];g+=d[i+1];bb+=d[i+2];n++}}
+  if(n<(border.length-clear)*.55)return{removed:false,reason:'busy'};
+  r/=n;g/=n;bb/=n;
+  // 2. how far each pixel is from the background colour
+  const dist=new Float32Array(N);for(let p=0;p<N;p++){const i=p*4;const dr=d[i]-r,dg=d[i+1]-g,db=d[i+2]-bb;dist[p]=Math.sqrt(dr*dr*.3+dg*dg*.59+db*db*.11)}
+  let noise=0;for(const p of border)noise=Math.max(noise,d[p*4+3]<24?0:Math.min(dist[p],60));
+  const tol=Math.max(14,Math.min(48,noise*1.15)),soft=tol*2.2;
+  // 3. flood fill the background from the edges (keeps white/colour parts that are inside the design)
+  const bg=new Uint8Array(N),st=new Int32Array(N);let sp=0;
+  for(const p of border)if(!bg[p]&&(d[p*4+3]<24||dist[p]<=tol)){bg[p]=1;st[sp++]=p}
+  while(sp){const p=st[--sp],px=p%w,py=(p-px)/w;
+    const nb=[px>0?p-1:-1,px<w-1?p+1:-1,py>0?p-w:-1,py<hh-1?p+w:-1];
+    for(const q of nb)if(q>=0&&!bg[q]&&(d[q*4+3]<24||dist[q]<=tol)){bg[q]=1;st[sp++]=q}}
+  // coloured backgrounds: also clear pockets of the same colour trapped inside the design (e.g. between palm leaves).
+  // Not for white/grey/black backgrounds, where that colour is often part of the logo itself.
+  if(Math.max(r,g,bb)-Math.min(r,g,bb)>48)for(let p=0;p<N;p++)if(!bg[p]&&d[p*4+3]>=24&&dist[p]<=tol*.8)bg[p]=1;
+  let cnt=0;for(let p=0;p<N;p++)cnt+=bg[p];if(cnt<N*.03)return{removed:false,reason:'none'};if(cnt>N*.985)return{removed:false,reason:'busy'};
+  // 4. clear the background; soften the edge and remove the background colour that bled into it
+  for(let p=0;p<N;p++){const i=p*4;if(bg[p]){d[i+3]=0;continue}
+    const px=p%w,py=(p-px)/w;let edge=false;for(let dy=-2;dy<=2&&!edge;dy++)for(let dx=-2;dx<=2;dx++){const X=px+dx,Y=py+dy;if(X>=0&&Y>=0&&X<w&&Y<hh&&bg[Y*w+X]){edge=true;break}}
+    if(!edge||dist[p]>=soft)continue;
+    const a=Math.max(0,Math.min(1,(dist[p]-tol)/(soft-tol)));if(a<=.02){d[i+3]=0;continue}
+    d[i]=Math.max(0,Math.min(255,(d[i]-r*(1-a))/a));d[i+1]=Math.max(0,Math.min(255,(d[i+1]-g*(1-a))/a));d[i+2]=Math.max(0,Math.min(255,(d[i+2]-bb*(1-a))/a));d[i+3]=Math.round(d[i+3]*a)}
+  x.putImageData(im,0,0);return{removed:true}}
+function trimCanvas(c){const w=c.width,hh=c.height,d=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,hh).data;let x0=w,y0=hh,x1=-1,y1=-1;
+  for(let y=0;y<hh;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>8){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<0)return c;const pad=Math.round(Math.max(x1-x0,y1-y0)*.02),X=Math.max(0,x0-pad),Y=Math.max(0,y0-pad),W=Math.min(w,x1+pad+1)-X,H=Math.min(hh,y1+pad+1)-Y;
+  if(W===w&&H===hh)return c;const o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(c,X,Y,W,H,0,0,W,H);return o}
+function fitPng(c,limit){let url=c.toDataURL('image/png');let cur=c;while(url.length>limit&&cur.width>240){const o=document.createElement('canvas');o.width=Math.round(cur.width*.82);o.height=Math.round(cur.height*.82);const x=o.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cur,0,0,o.width,o.height);cur=o;url=o.toDataURL('image/png')}return url}
+async function prepareLogo(file){const img=await loadImg(file),orig=fitPng(logoCanvas(img,1000),420000);
+  const c=logoCanvas(img,1000),res=stripBackground(c);
+  if(!res.removed)return{url:fitPng(trimCanvas(logoCanvas(img,1000)),420000),orig,removed:false,reason:res.reason};
+  return{url:fitPng(trimCanvas(c),420000),orig,removed:true}}
 
 /* ---------- printing ---------- */
 const PRN_KEY='islandtill.printer.v1';
@@ -1695,7 +1745,11 @@ async function logoRaster(dataUrl,dots){const img=await new Promise((res,rej)=>{
   let w=Math.min(Math.round(dots*.6),img.width*2);w=Math.max(8,w-w%8);let hh=Math.round(img.height*w/img.width);if(hh>200){hh=200;w=Math.round(img.width*200/img.height);w=Math.max(8,w-w%8)}
   const c=document.createElement('canvas');c.width=w;c.height=hh;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,hh);x.drawImage(img,0,0,w,hh);
   const px=x.getImageData(0,0,w,hh).data,bw=w/8,out=[29,118,48,0,bw&255,bw>>8,hh&255,hh>>8];
-  for(let y=0;y<hh;y++)for(let bx=0;bx<bw;bx++){let v=0;for(let k=0;k<8;k++){const i=(y*w+bx*8+k)*4;const lum=.299*px[i]+.587*px[i+1]+.114*px[i+2];if(lum<150)v|=128>>k}out.push(v)}
+  // threshold chosen from the logo itself (Otsu), so yellow or light-blue logos still print instead of vanishing
+  const L=new Uint8Array(w*hh),hist=new Uint32Array(256);for(let p=0;p<w*hh;p++){const i=p*4;L[p]=Math.round(.299*px[i]+.587*px[i+1]+.114*px[i+2]);hist[L[p]]++}
+  let sum=0;for(let t=0;t<256;t++)sum+=t*hist[t];let sB=0,wB=0,bestV=-1,thr=150;for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=w*hh-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>bestV){bestV=v;thr=t}}
+  thr=Math.max(90,Math.min(235,thr+1));
+  for(let y=0;y<hh;y++)for(let bx=0;bx<bw;bx++){let v=0;for(let k=0;k<8;k++){if(L[y*w+bx*8+k]<thr)v|=128>>k}out.push(v)}
   out.push(10);return out}
 async function prepLogo(b,c){const key=b.logo+c.paper;if(!b.logo||!rcfg(b).showLogo||(BT.logo&&BT.logo.key===key))return;try{BT.logo={key,bytes:await logoRaster(b.logo,c.paper==='58'?384:576)}}catch(e){BT.logo=null}}
 async function btConnect(pick){const c=printerCfg();
@@ -1799,7 +1853,8 @@ function moreModal(){const b=biz(UI.posBiz),e=emp(b,UI.emp);
   </div>`,'sm')}
 
 Object.assign(A,{
-  async logoRemove(){const b=biz(UI.ownerBiz);b.logo=null;save();render();toast('Logo removed')},
+  async logoRemove(){const b=biz(UI.ownerBiz);b.logo=null;UI.logoOrig=null;save();render();toast('Logo removed')},
+  logoUndo(){const b=biz(UI.ownerBiz),o=UI.logoOrig;if(!o||o.id!==b.id)return;b.logo=o.url;UI.logoOrig=null;save();render();toast('Using your original logo.')},
   printerAsk(){printerModal()},
   moreAsk(){moreModal()},
   cashoutAsk(){cashoutModal()},
@@ -1836,7 +1891,8 @@ Object.assign(F,{
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.form&&t.form.id==='rs-form')rsPreview();if(t.form&&t.form.dataset.form==='cashout')updateCashout()});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='rs-form'||(t.form&&t.form.id==='rs-form'&&t.type==='checkbox'))rsPreview();
-  if(t.id==='rs-logo'&&t.files&&t.files[0]){try{const b=biz(UI.ownerBiz);b.logo=await shrinkImage(t.files[0],480,240);save();render();toast('Logo saved')}catch(err){toast(errMsg(err))}}});
+  if(t.id==='rs-logo'&&t.files&&t.files[0]){try{const b=biz(UI.ownerBiz);toast('Cleaning up your logo…');const r=await prepareLogo(t.files[0]);b.logo=r.url;UI.logoOrig={id:b.id,url:r.orig,removed:r.removed};save();render();
+    toast(r.removed?'Logo saved with the background removed.':r.reason==='clear'?'Logo saved. It already has a clear background.':r.reason==='busy'?'Logo saved as it is. The background has too much detail to remove automatically.':'Logo saved.')}catch(err){toast(errMsg(err))}}});
 
 /* ---------- import items from a CSV file (Loyverse and other POS exports) ---------- */
 function parseCSV(text){text=String(text).replace(/^﻿/,'');const first=text.split(/\r?\n/)[0]||'';
