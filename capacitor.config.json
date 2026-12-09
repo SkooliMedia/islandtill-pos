@@ -1,6 +1,6 @@
 {
   "appId": "com.skoolimedia.islandtill",
   "appName": "IslandTill POS",
-  "webDir": "www",
+  "webDir": "app",
   "android": { "backgroundColor": "#061633" }
 }

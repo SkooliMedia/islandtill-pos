@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>IslandTill POS</title>
+<title>IslandTill Back Office</title>
 <link rel="icon" type="image/png" href="img/mark-64.png">
 <link rel="apple-touch-icon" href="img/mark-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -378,6 +378,7 @@ label.list-row{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 
+<script>window.ISLANDTILL_MODE='office'</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>window.supabase||document.write('<script src="supabase.js"><\/script>')</script>
 <div id="app"></div>
@@ -387,6 +388,9 @@ label.list-row{cursor:pointer}
 <script>
 'use strict';
 /* ---------- constants ---------- */
+const APP_MODE=window.ISLANDTILL_MODE||'all';   // 'register' (Android app), 'office' (back office website), 'admin' (HQ page), 'all' (everything, for testing)
+const APK_URL='https://github.com/SkooliMedia/islandtill-pos/releases/latest/download/IslandTill-POS.apk';
+function onPOS(){return APP_MODE==='register'||(APP_MODE==='all'&&location.hash==='#pos')}
 const MARK='img/mark-96.webp';
 const WORDMARK='img/wordmark.webp';
 const TILE=['#0a7a72','#2d68b0','#7350b8','#b0436a','#bd5f26','#86690f','#367f3a','#56636d'];
@@ -625,7 +629,7 @@ function authView(ctx){
     <label class="field"><span>Password</span><input class="input" name="password" id="si-pw" type="password" required autocomplete="current-password"></label>
     <p class="form-err"></p><button class="btn primary block">Sign in</button>
     <button type="button" class="link small" data-a="authMode" data-m="reset">Forgot your password?</button>
-    <p class="small muted">${ctx==='owner'?'New to IslandTill POS? <button type="button" class="link" data-a="authMode" data-m="up">Create a business account</button>':ctx==='admin'?'First time? <button type="button" class="link" data-a="authMode" data-m="up">Create your admin account</button>':'No account yet? <a class="link" href="#owner">Create one in the back office</a>'}</p></form>`;
+    <p class="small muted">${ctx==='owner'?'New to IslandTill POS? <button type="button" class="link" data-a="authMode" data-m="up">Create a business account</button>':ctx==='admin'?'First time? <button type="button" class="link" data-a="authMode" data-m="up">Create your admin account</button>':`No account yet? The owner creates one at <a class="link" href="${WEB_URL}" target="_blank" rel="noopener">${WEB_URL.replace(/^https:\/\/|\/$/g,'')}</a>`}</p></form>`;
   return`${bar(`<span class="brand">${logo()}${name}</span>`,homeBtn,dark)}<div class="center-wrap gut"><div class="auth-stack"><img class="auth-logo" src="${WORDMARK}" alt="IslandTill POS">${body}</div></div>`;
 }
 function recoveryView(){return`${bar(`<span class="brand">${logo()}IslandTill<em>POS</em></span>`,'')}<div class="center-wrap gut"><form class="card login" data-form="newPw" novalidate><div><h2>Set a new password</h2></div>
@@ -645,7 +649,7 @@ function bizPickView(ctx){const list=accessible(),dark=ctx==='pos';
   <div class="pick-list">${list.map(b=>`<button class="pick-row" data-a="${ctx==='pos'?'pairPos':'pickOwner'}" data-id="${b.id}"><span><strong>${h(b.name)}</strong><span class="muted small">${TYPES[b.type]}</span></span>${pill(subStatus(b))}</button>`).join('')||'<p class="empty">No businesses yet.</p>'}</div></div></div>`}
 function welcomeModal(){if(!WELCOME)return;const w=WELCOME;WELCOME=null;
   openModal(`${modalHead(h(w.name)+' is ready')}<p>Your owner employee code for the register is:</p><p class="mono" style="font-size:2rem;letter-spacing:.3em;font-weight:600;text-align:center">${h(w.pin)}</p>
-  <p class="muted small">Change it any time on the Employees page. Next, add your items, then open the Register on your tablet and sign in with this account once.</p><div class="modal-actions"><span class="grow"></span><button class="btn primary" data-a="closeModal">Get started</button></div>`,'sm')}
+  <p class="muted small">Change it any time on the Employees page. Next, add your items, then install the IslandTill POS register app on your tablet or phone and sign in with this account once. Get it with the “Get the register app” button at the top.</p><div class="modal-actions"><span class="grow"></span><button class="btn primary" data-a="closeModal">Get started</button></div>`,'sm')}
 /* ---------- domain ---------- */
 function biz(id){return S.businesses.find(b=>b.id===id)}
 function plan(id){return S.platform.plans.find(p=>p.id===id)||S.platform.plans[0]||{id:id||'starter',name:'Plan',price:0,desc:''}}
@@ -662,7 +666,7 @@ function calcTicket(lines,discount,b,redeem){
 function cust(b,id){return id?(b.customers||[]).find(c=>c.id===id):null}
 function custStats(b){const m={};for(const r of b.receipts){if(!r.customerId||r.refunded)continue;const s=m[r.customerId]||(m[r.customerId]={visits:0,spent:0,first:r.at,last:r.at});s.visits++;s.spent+=r.total;if(r.at<s.first)s.first=r.at;if(r.at>s.last)s.last=r.at}return m}
 function pts(n){return n2(n||0)}
-function curBiz(){return biz(location.hash==='#pos'?UI.posBiz:UI.ownerBiz)}
+function curBiz(){return biz(onPOS()?UI.posBiz:UI.ownerBiz)}
 const CUST_NAMES=['Kenya Rolle','Andre Knowles','Latoya Ferguson','Marcus Bain','Shavonne Smith','Dion Cartwright','Tamika Moss','Ricardo Pinder','Natasha Sands','Jermaine Saunders','Krystal Minnis','Patrick Strachan','Monique Gibson','Darnell Lightbourne','Simone Mortimer','Terrance Major','Alexis Butler','Brandon Hanna'];
 function seedCustomers(b,bi){
   const rnd=mulberry32(7919*(bi+1)+b.items.length);b.customers=[];if(b.loyaltyPct==null)b.loyaltyPct=5;
@@ -790,11 +794,11 @@ let toastT;function toast(msg){toastEl.textContent=msg;toastEl.classList.add('sh
 function formErr(f,msg){const p=f.querySelector('.form-err');if(p)p.textContent=msg;return false}
 function armed(t,label){if(t.dataset.armed)return true;t.dataset.armed='1';t.textContent=label;return false}
 function bar(left,right,dark){return`<header class="bar gut ${dark?'dark':''}">${left}<div class="bar-actions"><span class="sync"></span>${right||''}</div></header>`}
-const homeBtn=`<a class="btn ghost sm" href="#">All apps</a>`;
+const homeBtn=APP_MODE==='all'?`<a class="btn ghost sm" href="#">All apps</a>`:'';
 
 /* ---------- router ---------- */
 function render(){
-  const route=location.hash.slice(1)||'home';
+  const route=APP_MODE==='register'?'pos':APP_MODE==='office'?'owner':APP_MODE==='admin'?'admin':(location.hash.slice(1)||'home');
   app.innerHTML=(UI.recovery&&SESSION)?recoveryView():route==='pos'?viewPOS():route==='owner'?viewOwner():route==='admin'?viewAdmin():viewHome();
   if(document.getElementById('grid')){renderGrid();renderTicket()}
   syncBadge();
@@ -838,7 +842,7 @@ function posBanner(b){const st=subStatus(b);if(st.key!=='grace')return'';
   return`<div class="banner warn gut"><b>Subscription overdue.</b> This register stops working on ${fmtDate(lockOn)}. Ask the owner to make the monthly payment.</div>`}
 function pinScreen(b){
   const on=b.clock.filter(c=>!c.out).map(c=>emp(b,c.empId)).filter(Boolean);
-  return`${bar(`<span class="brand">${logo()}</span><span class="bar-title">${h(b.name)}</span>`,`<button class="btn ghost sm" data-a="unpair">Change business</button>${homeBtn}`,true)}${posBanner(b)}
+  return`${bar(`<span class="brand">${logo()}</span><span class="bar-title">${h(b.name)}</span>`,`<button class="btn ghost sm" data-a="unpair">Change business</button>${homeBtn}${APP_MODE==='register'?'<button class="btn ghost sm" data-a="signOut">Sign out</button>':''}`,true)}${posBanner(b)}
   <div class="center-wrap gut"><div class="pin-card card">
     <div class="seg"><button class="${UI.pinMode==='in'?'on':''}" data-a="pinMode" data-m="in">Sign in</button><button class="${UI.pinMode==='clock'?'on':''}" data-a="pinMode" data-m="clock">Clock in / out</button></div>
     <h2>${UI.pinMode==='in'?'Enter your employee code':'Enter your code to clock in or out'}</h2>
@@ -932,7 +936,7 @@ function refundConfirm(b,r,by,ctx){
 /* ---------- lock screen ---------- */
 function lockScreen(b,ctx){
   const p=plan(b.planId);
-  const right=ctx==='pos'?`<button class="btn ghost sm" data-a="unpair">Change business</button>${homeBtn}`:`${accessible().length>1?'<button class="btn ghost sm" data-a="switchBiz">Switch business</button>':''}<button class="btn ghost sm" data-a="signOut">Sign out</button>`;
+  const right=ctx==='pos'?`<button class="btn ghost sm" data-a="unpair">Change business</button>${homeBtn}${APP_MODE==='register'?'<button class="btn ghost sm" data-a="signOut">Sign out</button>':''}`:`${accessible().length>1?'<button class="btn ghost sm" data-a="switchBiz">Switch business</button>':''}<button class="btn ghost sm" data-a="signOut">Sign out</button>`;
   return`${bar(`<span class="brand">${logo()}</span><span class="bar-title">${h(b.name)}</span>`,right,ctx==='pos')}
   <div class="center-wrap gut"><div class="card lock">
     <div class="lock-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
@@ -958,7 +962,7 @@ function viewOwner(){
   if(st.key==='grace')banner=`<div class="banner warn gut"><b>Payment overdue.</b> Your ${h(plan(b.planId).name)} plan was due ${fmtDate(b.paidThrough)}. Access pauses on ${fmtDate(addDays(b.paidThrough,S.platform.graceDays+1))}. <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
   else if(st.key==='due')banner=`<div class="banner warn gut">Your next monthly payment of <b class="mono">${money(plan(b.planId).price,b)}</b> is due ${rel(st.left)} (${fmtDate(b.paidThrough)}). <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
   else if(st.key==='trial')banner=`<div class="banner info gut">Free trial ends ${fmtDate(b.paidThrough)}. <button class="link" data-a="otab" data-t="subscription">Choose how to pay</button></div>`;
-  return`${bar(`<span class="brand">${logo()}</span><span class="bar-title">${h(b.name)}</span><span class="muted small hide-sm">Back office</span>`,`${pill(st)}<a class="btn ghost sm" href="#pos">Register</a>${accessible().length>1||IS_ADMIN?'<button class="btn ghost sm" data-a="switchBiz">Switch business</button>':''}${IS_ADMIN?'<a class="btn ghost sm" href="#admin">Admin</a>':''}<button class="btn ghost sm" data-a="signOut">Sign out</button>`)}${banner}
+  return`${bar(`<span class="brand">${logo()}</span><span class="bar-title">${h(b.name)}</span><span class="muted small hide-sm">Back office</span>`,`${pill(st)}${APP_MODE==='all'?'<a class="btn ghost sm" href="#pos">Register</a>':`<a class="btn ghost sm" href="${APK_URL}" target="_blank" rel="noopener">Get the register app</a>`}${accessible().length>1||IS_ADMIN?'<button class="btn ghost sm" data-a="switchBiz">Switch business</button>':''}${IS_ADMIN?`<a class="btn ghost sm" href="${APP_MODE==='office'?'hq/':'#admin'}">Admin</a>`:''}<button class="btn ghost sm" data-a="signOut">Sign out</button>`)}${banner}
   <div class="shell"><nav class="side" aria-label="Back office">${tabs.map(([k,l,n])=>`<button class="${UI.ownerTab===k?'on':''}" data-a="otab" data-t="${k}">${l}${n!=null?`<span class="nav-n">${n}</span>`:''}</button>`).join('')}<div class="side-foot">${h(b.ownerName)}<br>${h(b.email)}</div></nav>
   <main class="main" id="main">${ownerPage(b,st)}</main></div>`;
 }
@@ -1409,7 +1413,7 @@ const A={
   async bizSuspend(t){const b=biz(t.dataset.id);if(!b.suspended&&!armed(t,'Tap again to suspend'))return;
     const{data,error}=await sb.from('businesses').update({suspended:!b.suspended}).eq('id',b.id).select().single();if(error)return toast(errMsg(error));
     upsertBizRow(data);await loadAdmin();render();bizModal(b);toast(b.suspended?`${b.name} suspended`:`${b.name} reactivated`)},
-  bizOffice(t){UI.ownerBiz=t.dataset.id;UI.ownerTab='dashboard';closeModal();location.hash='owner'},
+  bizOffice(t){UI.ownerBiz=t.dataset.id;UI.ownerTab='dashboard';closeModal();if(APP_MODE==='admin'){location.href='../?biz='+encodeURIComponent(t.dataset.id);return}location.hash='owner'},
   addBiz(){addBizModal()},
 };
 
@@ -1509,7 +1513,7 @@ const F={
     if(d.get('free')==='on')await sb.from('businesses').update({complimentary:true}).eq('id',data.id);
     await afterSignIn();render();
     openModal(`${modalHead(h(name)+' is set up')}<p>Send these steps to ${h(owner)}:</p><ol class="steps">
-      <li>Open <b>${h(WEB_URL)}</b> and go to the Back office, or install the IslandTill POS app.</li>
+      <li>Open <b>${h(WEB_URL)}</b> to open the back office. Registers use the IslandTill POS Android app.</li>
       <li>Tap “Create a business account” and sign up with <b>${h(email)}</b>. The business links to that email automatically.</li>
       <li>Their owner code for the register is <b class="mono" style="letter-spacing:.2em">${h(data.pin)}</b>.</li></ol>
       <p class="muted small">${trial?`Free trial until ${fmtDate(addDays(todayStr(),trial))}.`:'Payment is due today.'}</p><div class="modal-actions"><span class="grow"></span><button class="btn primary" data-a="closeModal">Done</button></div>`,'sm')},
@@ -1838,7 +1842,7 @@ document.addEventListener('keydown',e=>{
   const isD=/^\d$/.test(e.key),isB=e.key==='Backspace';if(!isD&&!isB)return;
   const k=isD?e.key:'⌫';
   if(UI.ov&&!modalRoot.hidden){e.preventDefault();A.ovKey({dataset:{k}});return}
-  if(location.hash==='#pos'&&SESSION&&UI.posBiz&&biz(UI.posBiz)&&biz(UI.posBiz)._loaded&&!UI.emp&&modalRoot.hidden&&!subStatus(biz(UI.posBiz)).locked){e.preventDefault();A.pinKey({dataset:{k}})}
+  if(onPOS()&&SESSION&&UI.posBiz&&biz(UI.posBiz)&&biz(UI.posBiz)._loaded&&!UI.emp&&modalRoot.hidden&&!subStatus(biz(UI.posBiz)).locked){e.preventDefault();A.pinKey({dataset:{k}})}
 });
 
 /* ---------- init ---------- */
@@ -1853,6 +1857,7 @@ async function boot(){
   app.innerHTML=loadingView('Loading IslandTill POS…');
   OUTBOX=lsGet(OUTBOX_KEY)||[];
   const dev=lsGet(DEVICE_KEY);if(dev)UI.posBiz=dev.bizId;
+  const qb=new URLSearchParams(location.search).get('biz');if(qb){UI.ownerBiz=qb;UI.ownerTab='dashboard';try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}
   if(/type=recovery/.test(location.hash+location.search))UI.recovery=true;
   sb.auth.onAuthStateChange((ev,s)=>{SESSION=s;
     if(ev==='PASSWORD_RECOVERY'){UI.recovery=true;render()}

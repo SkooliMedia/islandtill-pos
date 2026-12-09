@@ -7,3 +7,12 @@
   for = "/index.html"
   [headers.values]
     Cache-Control = "no-cache"
+[[redirects]]
+  from = "/hq"
+  to = "/hq/"
+  status = 301
+
+[[headers]]
+  for = "/hq/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

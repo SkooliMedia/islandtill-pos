@@ -1,7 +1,7 @@
 {
-  "name": "IslandTill POS",
+  "name": "IslandTill Back Office",
   "short_name": "IslandTill",
-  "start_url": "./#pos",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#061633",
   "theme_color": "#061633",

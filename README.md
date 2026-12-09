@@ -1,19 +1,24 @@
 # IslandTill POS
 
-Point of sale for shops, bars and liquor stores, sold by monthly subscription. One codebase gives you:
+Point of sale for shops, bars and liquor stores, sold by monthly subscription. One codebase (`src/app.html`) gives you three separate pieces:
 
-- **The website**: https://islandtill.netlify.app (Netlify publishes the `www` folder)
-- **The Android app**: GitHub Actions builds it on every push. Download `IslandTill-POS.apk` from **Releases**.
+| Piece | Who uses it | Where |
+|---|---|---|
+| **IslandTill POS** (register) | Cashiers | Android app. Download `IslandTill-POS.apk` from **Releases** |
+| **Back office** | Business owners | https://islandtill.netlify.app |
+| **HQ** (platform admin) | You only | https://islandtill.netlify.app/hq/ (not linked anywhere, hidden from search) |
+
+`python tools/build.py` turns `src/app.html` into `www/index.html` (back office), `www/hq/index.html` (HQ) and `app/` (register app). GitHub Actions runs it on every push and builds the APK.
 
 Every device signed in to a business shares the same data through Supabase (project `tally-pos`), with live updates. Registers keep selling offline and send their sales when the connection comes back.
 
 ## Update the app
 
-Replace `www/index.html` and commit. The website updates, and a new APK builds in about 5 minutes. Installing the new APK over the old one keeps each device's sign-in and data.
+Edit `src/app.html`, run `python tools/build.py`, and commit. The website updates, and a new APK builds in about 5 minutes. Installing the new APK over the old one keeps each device's sign-in and data.
 
 ## Accounts
 
-- **Platform admin**: Open the site, go to Platform admin, then "Create your admin account" with your admin email and the one-time setup code.
+- **Platform admin**: Open /hq/, then "Create your admin account" with your admin email and the one-time setup code.
 - **Business owners**: In the Back office, choose "Create a business account" (14-day trial). If you add the business from the admin panel first, the owner signs up with the email you entered and the business links to them automatically.
 - **Registers**: Sign in once with the owner's account and pick the business. Staff then sign in with their 4-digit employee codes.
 - **Free accounts**: In the admin panel, open Manage, then "Make free". A free business is never billed and never locked.
@@ -22,7 +27,7 @@ Replace `www/index.html` and commit. The website updates, and a new APK builds i
 
 On each register, go to More → Printer:
 - **Bluetooth receipt printer**: 58mm or 80mm thermal printers that use Bluetooth Low Energy (BLE). Works in the Android app and in Chrome.
-- **Printer on this computer**: USB, Wi-Fi or network printers, through the print window (website only).
+- **Printer on this computer**: USB, Wi-Fi or network printers, through the print window. Available when printing receipts from the back office website.
 
 ## Connections (HostView, Skooli Concierge)
 

@@ -32,8 +32,11 @@ jobs:
           npm install
           pip install pillow
 
+      - name: Build the register app, back office and HQ pages from src/app.html
+        run: python tools/build.py
+
       - name: Bundle the Supabase library so the app starts without internet
-        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js www/supabase.js
+        run: cp node_modules/@supabase/supabase-js/dist/umd/supabase.js app/supabase.js
 
       - name: Create the Android project
         run: npx cap add android
