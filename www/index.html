@@ -552,6 +552,13 @@ let SESSION=null,IS_ADMIN=false,ACCESS=[],MYROLE={},STATS={},SNAP={},OUTBOX=[],C
 const SYNC={online:navigator.onLine!==false,busy:false};
 function lsGet(k){try{const s=localStorage.getItem(k);return s?JSON.parse(s):null}catch(e){return null}}
 function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+// This device's own id: kept for good (not cleared on sign-out), so a re-linked register keeps its number
+const DEVID=(()=>{let d=lsGet('tally.devid');if(!d){d=(crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16)));lsSet('tally.devid',d)}return d})();
+// After (re)linking, carry on from this register's last receipt number so numbers never repeat
+function linkDevice(bizId,no){const b=biz(bizId),pre=no+'-';let seq=0;
+  if(b)(b.receipts||[]).forEach(r=>{const m=String(r.no||'');if(m.startsWith(pre)){const k=parseInt(m.slice(pre.length),10)-1000;if(k>seq)seq=k}});
+  const old=lsGet(DEVICE_KEY);if(old&&old.bizId===bizId&&old.no===no&&old.seq>seq)seq=old.seq;
+  lsSet(DEVICE_KEY,{bizId,no,seq,v2:true})}
 function isNetErr(e){if(!e)return false;const m=String(e.message||e);return (!e.code||e.code==='PGRST301'||/JWT/.test(m))&&/fetch|network|Load failed|timeout|JWT expired|offline/i.test(m)}
 function errMsg(e){const m=String((e&&e.message)||e||'Something went wrong.');
   if(/Invalid login credentials/i.test(m))return'Email or password is incorrect.';
@@ -1001,7 +1008,7 @@ function chargeModal(){
 function updateChange(){const b=biz(UI.posBiz),c=calcTicket(UI.ticket.lines,UI.ticket.discount,b,UI.ticket.redeem),v=parseFloat(document.getElementById('tendered').value)||0,el=document.getElementById('change');if(el)el.textContent=v>=c.total?money(r2(v-c.total),b):'Short '+money(r2(c.total-v),b)}
 function receiptHTML(b,r){
   const e=emp(b,r.empId),rate=r.taxRate??b.taxRate,cu=cust(b,r.customerId),cf=rcfg(b),hdr=(cf.header||'').split('\n').filter(x=>x.trim());
-  return`<div class="paper">${cf.showLogo&&b.logo?`<img class="p-logo" src="${b.logo}" alt="">`:''}<div class="p-c"><b class="p-name">${h(b.name)}</b>${hdr.map(x=>`<div>${h(x)}</div>`).join('')}${cf.showAddress&&b.address?`<div>${h(b.address)}</div>`:''}${cf.showPhone&&b.phone?`<div>${h(b.phone)}</div>`:''}${cf.tin?`<div>TIN ${h(cf.tin)}</div>`:''}</div><div class="p-rule"></div>
+  return`<div class="paper">${cf.showLogo&&b.logo?`<img class="p-logo" src="${b.logo}" alt="">`:''}<div class="p-c"><b class="p-name">${h(b.name)}</b>${rcptHead(b,cf).map(x=>`<div>${h(x)}</div>`).join('')}</div><div class="p-rule"></div>
   <div class="p-row"><span>Receipt ${h(r.no)}</span><span>${fmtDT(r.at)}</span></div>
   ${r.source?`<div class="p-row"><span>Paid online via ${h(r.source)}</span>${r.sourceRef?`<span>${h(r.sourceRef)}</span>`:''}</div>`:cf.showServer?`<div class="p-row"><span>Served by ${h(e?e.name.split(' ')[0]:'—')}</span>${r.ticketName?`<span>${h(r.ticketName)}</span>`:''}</div>`:''}
   ${r.customerId&&cf.showCustomer?`<div class="p-row"><span>Customer</span><span>${h(cu?cu.name:'Removed customer')}</span></div>`:''}<div class="p-rule"></div>
@@ -1403,9 +1410,9 @@ const A={
   closeModal:()=>closeModal(),
   /* pos */
   async pairPos(t){if(t.disabled)return;t.disabled=true;const id=t.dataset.id;
-    const{data,error}=await sb.rpc('register_device',{p_business:id});
+    const{data,error}=await sb.rpc('register_device',{p_business:id,p_device:DEVID});
     if(error){t.disabled=false;return toast(errMsg(error))}
-    lsSet(DEVICE_KEY,{bizId:id,no:data,seq:0});Object.assign(UI,{posBiz:id,emp:null,pin:'',pinErr:'',ticket:newTicket(),cat:'all',q:''});render()},
+    linkDevice(id,data);Object.assign(UI,{posBiz:id,emp:null,pin:'',pinErr:'',ticket:newTicket(),cat:'all',q:''});render()},
   unpair(t){if(t&&t.dataset&&!armed(t,'Tap again to change business'))return;lsSet(DEVICE_KEY,null);UI.posBiz=null;UI.emp=null;UI.pin='';render()},
   pinMode(t){UI.pinMode=t.dataset.m;UI.pin='';UI.pinErr='';render()},
   pinKey(t){UI.pinErr='';UI.pin=padKey(UI.pin,t.dataset.k);if(UI.pin.length===4)return submitPin();render()},
@@ -1630,8 +1637,13 @@ const F={
 
 /* ---------- receipt setup ---------- */
 const POS_METHODS=['cash','card','other'];
-const RCPT_DEF={header:'',showLogo:true,showAddress:true,showPhone:true,showServer:true,showCustomer:true,showPoints:true,tin:'',poweredBy:true};
+const RCPT_DEF={header:'',street:'',city:null,email:'',showEmail:true,showLogo:true,showAddress:true,showPhone:true,showServer:true,showCustomer:true,showPoints:true,tin:'',poweredBy:true};
 function rcfg(b){return Object.assign({},RCPT_DEF,(b&&b.receipt)||{})}
+// Header under the business name, in this order: street, city & country, phone, email, extra lines, TIN
+function rcptHead(b,cf){const L=[],city=cf.city==null?(b.address||''):cf.city;
+  if(cf.showAddress){if(cf.street)L.push(cf.street);if(city)L.push(city)}
+  if(cf.showPhone&&b.phone)L.push(b.phone);if(cf.showEmail&&cf.email)L.push(cf.email);
+  (cf.header||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>L.push(x));if(cf.tin)L.push('TIN '+cf.tin);return L}
 function sampleReceipt(b){const its=b.items.slice(0,3);const lines=its.length?its.map((i,k)=>({itemId:i.id,name:i.name,qty:k===0?2:1,price:i.price,cost:i.cost,mods:[]})):[{itemId:null,name:'Sample item',qty:2,price:12.5,cost:0,mods:[]},{itemId:null,name:'Another item',qty:1,price:8,cost:0,mods:[]}];
   const c=calcTicket(lines,null,b,0),e=b.employees.find(x=>x.active)||{id:null},cu=b.customers[0];
   return{id:'sample',no:'1-1001',at:new Date().toISOString(),empId:e.id,lines,discount:null,disc:0,pts:0,sub:c.sub,tax:c.tax,total:c.total,taxRate:b.taxRate,method:'cash',tendered:Math.ceil(c.total/5)*5,change:r2(Math.ceil(c.total/5)*5-c.total),refunded:false,customerId:cu?cu.id:null,pointsEarned:cu?r2((c.total-c.tax)*(b.loyaltyPct||0)/100):0,pointsBalance:cu?r2((cu.points||0)+(c.total-c.tax)*(b.loyaltyPct||0)/100):0}}
@@ -1641,18 +1653,23 @@ function ownerReceiptSetup(b){const cf=rcfg(b),chk=(k,l)=>`<label class="check">
     <div class="field"><span>Logo</span><div class="logo-pick checker">${b.logo?`<img src="${b.logo}" alt="Your logo">`:'<span class="muted small">No logo yet</span>'}</div>
       <div class="actions"><label class="btn sm" for="rs-logo">${b.logo?'Change logo':'Upload logo'}</label><input type="file" id="rs-logo" accept="image/*" hidden>${b.logo?'<button type="button" class="btn sm danger" data-a="logoRemove">Remove</button>':''}</div>
       ${UI.logoOrig&&UI.logoOrig.id===b.id&&UI.logoOrig.removed?'<p class="small muted" style="margin:6px 0 0">Background removed. <button type="button" class="link" data-a="logoUndo">Undo</button></p>':''}<small>PNG or JPG. IslandTill removes a plain background automatically and saves a clear PNG.</small></div>
-    <label class="field"><span>Header lines</span><textarea class="input" name="header" id="rs-header" rows="3" placeholder="e.g. Open daily 8am to 10pm&#10;www.yourbusiness.com">${h(cf.header)}</textarea><small>Printed under your business name, one line each.</small></label>
+    <div class="field"><span>Under your business name</span><small style="margin:0 0 4px">Printed in this order. Leave a line blank to skip it.</small></div>
+    <label class="field"><span>Street address</span><input class="input" name="street" id="rs-street" value="${h(cf.street)}" placeholder="e.g. Augusta St."></label>
+    <label class="field"><span>City and country</span><input class="input" name="city" id="rs-city" value="${h(cf.city==null?(b.address||''):cf.city)}" placeholder="e.g. Nassau, Bahamas"></label>
+    <label class="field"><span>Phone number</span><input class="input" name="phone" id="rs-phone" type="tel" value="${h(b.phone||'')}" placeholder="e.g. 242-555-0100"></label>
+    <label class="field"><span>Email</span><input class="input" name="email" id="rs-email" type="email" value="${h(cf.email||(b.receipt&&'email' in b.receipt?'':b.email||''))}" placeholder="e.g. hello@yourbusiness.com"></label>
+    <label class="field"><span>Extra lines</span><textarea class="input" name="header" id="rs-header" rows="2" placeholder="e.g. Open daily 8am to 10pm&#10;www.yourbusiness.com">${h(cf.header)}</textarea><small>Printed after the email, one line each.</small></label>
     <label class="field"><span>Footer</span><input class="input" name="footer" id="rs-footer" value="${h(b.receiptFooter)}"></label>
     <label class="field"><span>Tax ID (TIN)</span><input class="input mono" name="tin" id="rs-tin" value="${h(cf.tin)}" placeholder="Optional"></label>
     <fieldset class="rs-checks"><legend class="eyebrow">Show on receipts</legend>
-      ${chk('showLogo','Logo')}${chk('showAddress','Address')}${chk('showPhone','Phone number')}${chk('showServer','Who served the customer')}${chk('showCustomer','Customer name')}${chk('showPoints','Loyalty points earned and balance')}${chk('poweredBy','“Powered by IslandTill POS”')}</fieldset>
+      ${chk('showLogo','Logo')}${chk('showAddress','Address')}${chk('showPhone','Phone number')}${chk('showEmail','Email')}${chk('showServer','Who served the customer')}${chk('showCustomer','Customer name')}${chk('showPoints','Loyalty points earned and balance')}${chk('poweredBy','“Powered by IslandTill POS”')}</fieldset>
     <p class="form-err"></p><div><button class="btn primary">Save receipt setup</button></div>
-    <p class="small muted">Address and phone come from Settings. Printers are set up on each register under More → Printer.</p></form>
+    <p class="small muted">Printers are set up on each register under More → Printer.</p></form>
   <div><span class="eyebrow">Preview</span><div class="paper-wrap" id="rs-preview">${receiptHTML(b,sampleReceipt(b))}</div></div></div></div>`}
-function rsFormValues(f){const d=new FormData(f),r={header:String(d.get('header')||'').slice(0,400),tin:String(d.get('tin')||'').trim().slice(0,40)};
-  ['showLogo','showAddress','showPhone','showServer','showCustomer','showPoints','poweredBy'].forEach(k=>r[k]=d.get(k)==='on');return{receipt:r,footer:String(d.get('footer')||'').trim().slice(0,200)}}
+function rsFormValues(f){const d=new FormData(f),t=(k,n)=>String(d.get(k)||'').trim().slice(0,n),r={header:String(d.get('header')||'').slice(0,400),tin:t('tin',40),street:t('street',120),city:t('city',120),email:t('email',120)};
+  ['showLogo','showAddress','showPhone','showEmail','showServer','showCustomer','showPoints','poweredBy'].forEach(k=>r[k]=d.get(k)==='on');return{receipt:r,footer:t('footer',200),phone:t('phone',40)}}
 function rsPreview(){const f=document.getElementById('rs-form'),b=biz(UI.ownerBiz);if(!f||!b)return;const v=rsFormValues(f);
-  const tmp=Object.assign({},b,{receipt:v.receipt,receiptFooter:v.footer});document.getElementById('rs-preview').innerHTML=receiptHTML(tmp,sampleReceipt(b))}
+  const tmp=Object.assign({},b,{receipt:v.receipt,receiptFooter:v.footer,phone:v.phone});document.getElementById('rs-preview').innerHTML=receiptHTML(tmp,sampleReceipt(b))}
 function shrinkImage(file,maxW,maxH){return new Promise((res,rej)=>{const fr=new FileReader();fr.onerror=()=>rej(new Error('Couldn’t read that file.'));
   fr.onload=()=>{const img=new Image();img.onerror=()=>rej(new Error('That file isn’t an image IslandTill can read. Use a PNG or JPG.'));
     img.onload=()=>{const s=Math.min(1,maxW/img.width,maxH/img.height),w=Math.max(1,Math.round(img.width*s)),hh=Math.max(1,Math.round(img.height*s));
@@ -1731,8 +1748,7 @@ function escposReceipt(b,r,c){const cols=c.paper==='58'?32:48,cf=rcfg(b),o=[];co
   E(27,64);E(27,97,1);
   if(cf.showLogo&&BT.logo&&BT.logo.key===b.logo+c.paper)E(...BT.logo.bytes);
   E(27,69,1);E(29,33,0x11);wrap(b.name).forEach(L);E(29,33,0);E(27,69,0);
-  (cf.header||'').split('\n').filter(Boolean).forEach(x=>wrap(x).forEach(L));
-  if(cf.showAddress&&b.address)wrap(b.address).forEach(L);if(cf.showPhone&&b.phone)L(b.phone);if(cf.tin)L('TIN '+cf.tin);
+  rcptHead(b,cf).forEach(x=>wrap(x).forEach(L));
   E(27,97,0);rule();LR('Receipt '+r.no,fmtDT(r.at));
   if(r.source)LR('Paid online via '+r.source,r.sourceRef||'');else if(cf.showServer)LR('Served by '+(e?e.name.split(' ')[0]:'-'),r.ticketName||'');
   if(r.customerId&&cf.showCustomer)LR('Customer',cu?cu.name:'');rule();
@@ -1879,7 +1895,7 @@ Object.assign(A,{
     upsertBizRow(data);await loadAdmin();render();bizModal(b);toast(b.complimentary?`${b.name} is now free`:`${b.name} will be billed again`)},
 });
 Object.assign(F,{
-  receiptSetup(f){const b=biz(UI.ownerBiz),v=rsFormValues(f);b.receipt=v.receipt;b.receiptFooter=v.footer;save();render();toast('Receipt setup saved')},
+  receiptSetup(f){const b=biz(UI.ownerBiz),v=rsFormValues(f);b.receipt=v.receipt;b.receiptFooter=v.footer;b.phone=v.phone;save();render();toast('Receipt setup saved')},
   printer(f,d){const c=printerCfg();Object.assign(c,{type:d.get('type')||'none',paper:d.get('paper'),copies:+d.get('copies')||1,auto:d.get('auto')==='on'});lsSet(PRN_KEY,c);closeModal();toast('Printer settings saved')},
   cashout(f,d){const b=biz(UI.posBiz),x=UI.co,counted=parseFloat(d.get('counted'));if(!(counted>=0))return formErr(f,'Enter the cash you counted in the drawer.');
     const fl=parseFloat(d.get('float'))||0,expected=r2(fl+x.cash-x.cashRefunds);
@@ -2202,12 +2218,12 @@ Object.assign(F,{async pairCode(f,d){const code=String(d.get('code')||'').toUppe
   catch(e){btn.disabled=false;return formErr(f,'No internet connection. Connect once to set up the register.')}
   const{data,error}=await sb.auth.signInWithPassword({email:j.email,password:j.password});if(error){btn.disabled=false;return formErr(f,errMsg(error))}
   SESSION=data.session;UI.authNotice='';UI.authMode=null;await afterSignIn();
-  const{data:no,error:e2}=await sb.rpc('register_device',{p_business:j.business});
-  if(!e2){lsSet(DEVICE_KEY,{bizId:j.business,no,seq:0});Object.assign(UI,{posBiz:j.business,emp:null,pin:'',pinErr:'',ticket:newTicket(),cat:'all',q:''})}
+  const{data:no,error:e2}=await sb.rpc('register_device',{p_business:j.business,p_device:DEVID});
+  if(!e2){linkDevice(j.business,no);Object.assign(UI,{posBiz:j.business,emp:null,pin:'',pinErr:'',ticket:newTicket(),cat:'all',q:''})}
   render();flush();toast('Register ready. Staff can sign in with their codes.')}});
 /* ---------- back office logins for staff ---------- */
 function loginsCard(b){const L=UI.logins?UI.logins[b.id]:undefined;if(!UI.logins||!(b.id in UI.logins))loadLogins(b);
-  const rows=L&&L.length?L.map(u=>`<tr><td><b>${h(u.name||u.email)}</b>${u.name&&u.role!=='register'?`<span class="sub">${h(u.email)}</span>`:''}</td><td>${u.role==='owner'?'<span class="pill active">Owner</span>':u.role==='register'?'<span class="pill neutral">Register</span>':'<span class="pill neutral">Staff</span>'}</td><td class="small muted">${u.last_sign_in?'Last signed in '+fmtDate(localYmd(u.last_sign_in)):'Never signed in'}</td><td class="num">${u.role==='owner'?'':`${u.role==='register'?'':`<button class="btn sm" data-a="loginPw" data-id="${u.user_id}" data-e="${h(u.email)}">New password</button> `}<button class="btn sm ghost" data-a="loginDel" data-id="${u.user_id}" data-e="${h(u.role==='register'?(u.name||'This register'):u.email)}">Remove</button>`}</td></tr>`).join(''):`<tr><td colspan="4" class="empty">${L===null?'Couldn’t load logins. Check your connection.':L===undefined?'Loading…':'No staff logins yet.'}</td></tr>`;
+  const rows=L&&L.length?L.map(u=>`<tr><td><b>${h(u.role==='register'&&u.register_no?'Register '+u.register_no:(u.name||u.email))}</b>${u.role==='register'&&u.register_no?`<span class="sub">${h(u.name||'')}</span>`:''}${u.name&&u.role!=='register'?`<span class="sub">${h(u.email)}</span>`:''}</td><td>${u.role==='owner'?'<span class="pill active">Owner</span>':u.role==='register'?'<span class="pill neutral">Register</span>':'<span class="pill neutral">Staff</span>'}</td><td class="small muted">${u.last_sign_in?'Last signed in '+fmtDate(localYmd(u.last_sign_in)):'Never signed in'}</td><td class="num">${u.role==='owner'?'':`${u.role==='register'?'':`<button class="btn sm" data-a="loginPw" data-id="${u.user_id}" data-e="${h(u.email)}">New password</button> `}<button class="btn sm ghost" data-a="loginDel" data-id="${u.user_id}" data-e="${h(u.role==='register'?(u.register_no?'Register '+u.register_no:(u.name||'This register')):u.email)}">Remove</button>`}</td></tr>`).join(''):`<tr><td colspan="4" class="empty">${L===null?'Couldn’t load logins. Check your connection.':L===undefined?'Loading…':'No staff logins yet.'}</td></tr>`;
   return`<div class="card flush" style="margin-top:22px"><div class="card-head"><div><h3>Logins and registers</h3><p class="small muted" style="margin-top:4px">Staff with a login can sign in to this back office and make register codes. They can’t see Subscription, Connections, Receipt setup or Settings. Each register set up with a code is listed here too; remove one to cut it off.</p></div><button class="btn primary" data-a="loginAdd">Add login</button></div>
   <div class="tbl-wrap"><table class="tbl t-logins"><thead><tr><th>Person</th><th>Access</th><th>Activity</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`}
 async function loadLogins(b){UI.logins=UI.logins||{};UI.logins[b.id]=undefined;if(UI.loginsBusy)return;UI.loginsBusy=true;
@@ -2284,6 +2300,8 @@ async function boot(){
   await loadPlatform();
   if(SESSION)await afterSignIn();
   if(UI.posBiz&&!ACCESS.includes(UI.posBiz)&&SESSION&&SYNC.online){lsSet(DEVICE_KEY,null);UI.posBiz=null}
+  // Registers linked before numbers were tied to the device: get this device's lasting number once
+  const d0=lsGet(DEVICE_KEY);if(d0&&!d0.v2&&SESSION&&SYNC.online&&ACCESS.includes(d0.bizId)){try{const{data:no,error}=await sb.rpc('register_device',{p_business:d0.bizId,p_device:DEVID});if(!error&&no){if(!biz(d0.bizId)._loaded)await loadBusiness(d0.bizId).catch(()=>{});linkDevice(d0.bizId,no)}}catch(e){}}
   render();flush();welcomeModal();
 }
 boot();
