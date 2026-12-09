@@ -290,6 +290,70 @@ button.list-row{cursor:pointer}button.list-row:hover{background:var(--surface-2)
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* islandtill */
+/* loyverse-style register */
+.pos-bar{flex:none;background:var(--bar-bg);color:var(--bar-ink);box-shadow:0 2px 6px rgb(0 0 0/.18);position:relative;z-index:5}
+.pos-bar-in{display:flex;align-items:center;gap:4px;min-height:58px;padding-block:4px}
+.bar-ic{color:var(--bar-ink);width:46px;height:46px;border-radius:50%}
+.bar-ic:hover{background:rgb(255 255 255/.1);color:var(--bar-ink)}
+.bar-ic svg{width:26px;height:26px}
+.pos-title{background:none;border:0;color:inherit;font:700 1.35rem var(--f-display);display:flex;align-items:center;gap:12px;cursor:pointer;padding:6px 8px;letter-spacing:-.01em}
+.pos-title.as-text{cursor:default}
+.tk-count{min-width:30px;height:30px;padding:0 5px;border:2px solid currentColor;border-radius:3px;display:grid;place-items:center;font:600 .95rem var(--f-mono)}
+.pos-bar .sync .pill{background:rgb(255 255 255/.12);color:var(--bar-ink)}
+.catalog{padding:14px 14px 0 max(14px,env(safe-area-inset-left,0px));gap:0;background:var(--surface)}
+.pos-actions{display:grid;grid-template-columns:1fr 1fr;border-radius:4px;overflow:hidden;margin-bottom:14px;box-shadow:0 1px 3px rgb(0 0 0/.2)}
+.pa-btn{min-height:68px;border:0;background:var(--accent);color:#fff;font:700 1.05rem var(--f-body);letter-spacing:.04em;text-transform:uppercase;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pa-btn+.pa-btn{border-left:1px solid rgb(255 255 255/.35)}
+.pa-btn.charge{background:color-mix(in srgb,var(--accent) 82%,#fff)}
+.pa-btn:disabled{opacity:.55;cursor:default}
+.pa-btn .mono{font-size:1rem}
+.cat-row{display:flex;align-items:stretch;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -14px 0 calc(-1*max(14px,env(safe-area-inset-left,0px)))}
+.cat-select{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 1.15rem var(--f-body);padding:16px 18px;cursor:pointer}
+.cat-select:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cat-search{width:64px;height:auto;border-radius:0;border-left:1px solid var(--line)}
+.pos-search{margin:12px 0 0}
+.catalog .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:14px 0 20px}
+.tile{aspect-ratio:1/1;border-radius:3px;padding:0;display:block;background:var(--tile);box-shadow:0 1px 2px rgb(0 0 0/.18);overflow:hidden}
+.tile.has-img{background-color:#fff;background-image:var(--img);background-size:cover;background-position:center;justify-content:normal}
+.tile-name{position:absolute;left:0;right:0;bottom:0;background:rgb(66 70 76/.78);color:#fff;text-align:center;padding:8px 6px;font:500 1rem/1.2 var(--f-body);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:none}
+.tile.has-img .tile-name{text-shadow:none}
+.cat-tile .tile-name{font:700 1.05rem/1.2 var(--f-display)}
+.t-badges{position:absolute;top:6px;left:6px;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 40px)}
+.t-chip{background:rgb(0 0 0/.55);color:#fff;border-radius:4px;padding:1px 6px;font:600 .72rem var(--f-mono)}
+.t-chip.low{background:#fff;color:#a12a28}
+.tile .age{top:6px;right:6px;background:rgb(0 0 0/.55);color:#fff;border:0}
+.back-tile{display:grid;place-items:center}
+.back-tile .tile-name{position:static;background:none;color:var(--ink);font:700 1.1rem var(--f-display)}
+.back-tile .tile-foot{display:none}
+.modal.drawer{position:fixed;left:0;top:0;bottom:0;width:min(320px,86vw);max-height:none;border-radius:0;padding:0;gap:0;animation:slidein .18s ease-out;padding-top:env(safe-area-inset-top,0px)}
+@keyframes slidein{from{transform:translateX(-100%)}}
+.dr-head{display:flex;align-items:center;gap:12px;padding:22px 18px;background:var(--bar-bg);color:var(--bar-ink)}
+.dr-head .logo{width:44px;height:44px;border-radius:10px}
+.dr-head b{display:block;font-family:var(--f-display);font-size:1.1rem}.dr-head small{color:var(--bar-muted)}
+.dr-list{display:flex;flex-direction:column;padding:8px 0;flex:1;overflow:auto}
+.dr-list hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.dr-item{display:flex;align-items:center;gap:22px;padding:14px 22px;border:0;background:none;color:var(--ink);font:500 1.05rem var(--f-body);text-align:left;cursor:pointer;text-decoration:none;width:100%}
+.dr-item svg{color:var(--muted);flex:none}
+.dr-item:hover{background:var(--surface-2)}.dr-item.on{background:var(--accent-soft);color:var(--accent)}.dr-item.on svg{color:var(--accent)}
+.dr-foot{display:flex;justify-content:space-between;align-items:center;padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.shift-page{max-width:720px;margin:0 auto;padding-block:18px 40px;display:flex;flex-direction:column;gap:14px}
+.btn.outline{background:transparent;border:1.5px solid var(--accent);color:var(--accent);text-transform:uppercase;letter-spacing:.04em;border-radius:4px}
+.btn.outline:hover{background:var(--accent-soft)}
+.sh-list{display:flex;flex-direction:column;margin:0 -4px}
+.sh-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 4px;font-size:1.05rem;border-bottom:1px solid var(--line)}
+.sh-row.strong{font-weight:700}.sh-row.bad .mono{color:var(--bad)}
+.sh-h{color:var(--accent);font:600 1.05rem var(--f-body);margin:18px 4px 2px}
+#sc-diff.ok{color:var(--good);font-weight:700}#sc-diff.bad{color:var(--bad);font-weight:700}
+.shift-open{display:flex;flex-direction:column;gap:14px}
+@media (min-width:821px){.catalog .pos-actions{display:none}}
+@media (max-width:820px){
+  .pos .ticket{inset:0;height:100%;border-radius:0;border:0;transform:translateX(105%);padding-top:calc(16px + env(safe-area-inset-top,0px));z-index:40}
+  .pos .ticket.open{transform:none}
+  .catalog .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .tile-name{font-size:.92rem;padding:7px 4px}
+}
+@media (max-width:380px){.catalog .grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 .tile.has-img{background-color:var(--tile);background-image:linear-gradient(to top,rgb(0 0 0/.78),rgb(0 0 0/.15) 55%,rgb(0 0 0/0)),var(--img);background-size:cover;background-position:center;justify-content:flex-end;gap:4px;box-shadow:none}
 .tile.has-img .tile-name{text-shadow:0 1px 3px rgb(0 0 0/.6)}
 .cat-tile .tile-name{font-family:var(--f-display);font-size:1.12rem;font-weight:800}
@@ -843,6 +907,8 @@ function viewPOS(){
   if(!b._loaded){ensureLoaded(b.id);return loadingView('Loading '+b.name+'…')}
   if(subStatus(b).locked&&!IS_ADMIN)return lockScreen(b,'pos');
   if(!UI.emp||!emp(b,UI.emp))return pinScreen(b);
+  if(UI.posView==='shift')return shiftView(b);
+  if(UI.posView==='shifts')return shiftHistoryView(b);
   return posMain(b);
 }
 function loadFailView(b,ctx){return`${bar(`<span class="brand">${logo()}</span><span class="bar-title">${h(b.name)}</span>`,`${ctx==='pos'?'<button class="btn ghost sm" data-a="unpair">Change business</button>':'<button class="btn ghost sm" data-a="switchBiz">Switch business</button>'}${homeBtn}`,ctx==='pos')}
@@ -863,19 +929,6 @@ function pinScreen(b){
   </div></div>`;
 }
 function catChips(b){return[`<button class="chip ${UI.cat==='home'?'on':''}" data-a="cat" data-id="home">Categories</button>`,`<button class="chip ${UI.cat==='all'?'on':''}" data-a="cat" data-id="all">All items</button>`].concat(b.categories.map(c=>`<button class="chip ${UI.cat===c.id?'on':''}" data-a="cat" data-id="${c.id}">${h(c.name)}</button>`)).join('')}
-function posMain(b){
-  const e=emp(b,UI.emp);
-  return`<header class="bar gut dark"><span class="brand">${logo()}</span><span class="bar-title">${h(b.name)}</span>
-    <div class="bar-actions"><span class="sync"></span><button class="btn sm ghost" data-a="openTickets">Open tickets <span class="count" id="ot-count">${b.openTickets.length}</span></button><button class="btn sm ghost" data-a="posReceipts">Receipts</button><button class="btn sm ghost" data-a="moreAsk">More</button>
-    <span class="who"><span class="avatar">${initials(e.name)}</span><span><b>${h(e.name)}</b><small>${ROLES[e.role]}</small></span></span><button class="btn sm" data-a="lockPos">Lock</button></div></header>${posBanner(b)}
-  <div class="pos"><section class="catalog"><input id="pos-search" class="input" type="search" placeholder="Search items, or scan / type a barcode and press Enter" value="${h(UI.q)}" autocomplete="off" aria-label="Search items">
-    <div class="chips" id="cats">${catChips(b)}</div><div class="grid" id="grid"></div></section>
-    <aside class="ticket ${UI.ticketOpen?'open':''}" id="ticket" aria-label="Current ticket"></aside></div>
-  <button class="ticket-bar" id="ticket-bar" data-a="toggleTicket"></button>`;
-}
-function itemTile(i,b){return`<button class="tile ${i.image?'has-img':''}" data-a="addItem" data-id="${i.id}" style="--tile:${i.color}${i.image?`;--img:url(${i.image})`:''}"><span class="tile-name">${h(i.name)}</span><span class="tile-foot"><span class="mono">${money(i.price,b)}</span>${i.track?`<span class="stock ${i.stock<=5?'low':''}">${i.stock<=0?'Out':i.stock+' left'}</span>`:''}${(i.modifierIds||[]).length?'<span class="stock">+ options</span>':''}</span>${i.ageCheck?'<span class="age">18+</span>':''}</button>`}
-function catTile(id,name,color,items){const pic=items.find(i=>i.image);
-  return`<button class="tile cat-tile ${pic?'has-img':''}" data-a="cat" data-id="${id}" style="--tile:${color}${pic?`;--img:url(${pic.image})`:''}"><span class="tile-name">${h(name)}</span><span class="tile-foot">${items.length} item${items.length===1?'':'s'}</span></button>`}
 function renderGrid(){
   const b=biz(UI.posBiz),g=document.getElementById('grid');if(!g)return;const q=UI.q.trim().toLowerCase();
   if(!q&&UI.cat==='home'){const cats=b.categories.map(c=>[c,b.items.filter(i=>i.catId===c.id)]).filter(([,its])=>its.length),loose=b.items.filter(i=>!b.categories.some(c=>c.id===i.catId));
@@ -897,7 +950,7 @@ function renderTicket(){
     <div class="muted"><span>VAT ${b.taxRate}%${b.taxIncluded?' (included)':''}</span><span class="mono">${money(c.tax,b)}</span></div><div class="total"><span>Total</span><span class="mono">${money(c.total,b)}</span></div></div>
   <div class="tk-actions"><button class="btn" data-a="saveTicketAsk" ${t.lines.length?'':'disabled'}>${t.id?'Update':'Save'}</button><button class="btn" data-a="discountAsk" ${t.lines.length?'':'disabled'}>Discount</button><button class="btn" data-a="clearTicket" ${t.lines.length||t.id?'':'disabled'}>${t.id?'Close':'Clear'}</button>
     <button class="btn primary charge" data-a="chargeAsk" ${t.lines.length?'':'disabled'}><span>Charge</span><span class="mono">${money(c.total,b)}</span></button></div>`;
-  const tb=document.getElementById('ticket-bar');if(tb)tb.innerHTML=`<span>${n} item${n===1?'':'s'}</span><span class="mono">${money(c.total,b)}</span><span>View ticket ↑</span>`;
+  syncPosButtons(b,t,c,n);
 }
 function requirePerm(perm,label,cb){
   const b=biz(UI.posBiz),e=emp(b,UI.emp);if(can(e,perm))return cb(e);
@@ -973,7 +1026,7 @@ function viewOwner(){
   if(!b._loaded){ensureLoaded(b.id);return loadingView('Loading '+b.name+'…')}
   const st=subStatus(b);
   if(st.locked&&!IS_ADMIN)return lockScreen(b,'owner');
-  const tabs=[['dashboard','Dashboard'],['receipts','Receipts'],['customers','Customers',(b.customers||[]).length],['items','Items',b.items.length],['modifiers','Modifiers',(b.modifiers||[]).length],['employees','Employees',b.employees.filter(e=>e.active).length],['clock','Time clock'],['cashouts','Cash outs'],['receiptsetup','Receipt setup'],['connections','Connections'],['subscription','Subscription'],['settings','Settings']];
+  const tabs=[['dashboard','Dashboard'],['receipts','Receipts'],['customers','Customers',(b.customers||[]).length],['items','Items',b.items.length],['modifiers','Modifiers',(b.modifiers||[]).length],['employees','Employees',b.employees.filter(e=>e.active).length],['clock','Time clock'],['cashouts','Shifts'],['receiptsetup','Receipt setup'],['connections','Connections'],['subscription','Subscription'],['settings','Settings']];
   let banner='';
   if(st.key==='grace')banner=`<div class="banner warn gut"><b>Payment overdue.</b> Your ${h(plan(b.planId).name)} plan was due ${fmtDate(b.paidThrough)}. Access pauses on ${fmtDate(addDays(b.paidThrough,S.platform.graceDays+1))}. <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
   else if(st.key==='due')banner=`<div class="banner warn gut">Your next monthly payment of <b class="mono">${money(plan(b.planId).price,b)}</b> is due ${rel(st.left)} (${fmtDate(b.paidThrough)}). <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
@@ -1321,12 +1374,12 @@ const A={
   async pairPos(t){if(t.disabled)return;t.disabled=true;const id=t.dataset.id;
     const{data,error}=await sb.rpc('register_device',{p_business:id});
     if(error){t.disabled=false;return toast(errMsg(error))}
-    lsSet(DEVICE_KEY,{bizId:id,no:data,seq:0});Object.assign(UI,{posBiz:id,emp:null,pin:'',pinErr:'',ticket:newTicket(),cat:'home',q:''});render()},
+    lsSet(DEVICE_KEY,{bizId:id,no:data,seq:0});Object.assign(UI,{posBiz:id,emp:null,pin:'',pinErr:'',ticket:newTicket(),cat:'all',q:''});render()},
   unpair(t){if(t&&t.dataset&&!armed(t,'Tap again to change business'))return;lsSet(DEVICE_KEY,null);UI.posBiz=null;UI.emp=null;UI.pin='';render()},
   pinMode(t){UI.pinMode=t.dataset.m;UI.pin='';UI.pinErr='';render()},
   pinKey(t){UI.pinErr='';UI.pin=padKey(UI.pin,t.dataset.k);if(UI.pin.length===4)return submitPin();render()},
   lockPos(){UI.emp=null;UI.pin='';UI.pinErr='';UI.pinMode='in';UI.ticketOpen=false;render()},
-  cat(t){UI.cat=t.dataset.id;if(UI.q){UI.q='';const si=document.getElementById('pos-search');if(si)si.value=''}document.getElementById('cats').innerHTML=catChips(biz(UI.posBiz));renderGrid();const g=document.getElementById('grid');if(g)g.scrollTop=0},
+  cat(t){UI.cat=t.dataset.id;if(UI.q){UI.q='';const si=document.getElementById('pos-search');if(si)si.value=''}{const cs=document.getElementById('cat-select');if(cs)cs.value=UI.cat}renderGrid();const g=document.getElementById('grid');if(g)g.scrollTop=0},
   addItem(t){const b=biz(UI.posBiz),it=itemById(b,t.dataset.id);if(!it)return;const sets=itemSets(b,it);if(sets.length)return modModal(b,it,sets);pushLine(it,[])},
   qty(t){const i=+t.dataset.i,d=+t.dataset.d,l=UI.ticket.lines[i];if(!l)return;
     if(d>0){l.qty++;return renderTicket()}
@@ -1676,10 +1729,13 @@ function updateCashout(){const f=document.querySelector('form[data-form="cashout
   const fl=parseFloat(f.elements.float.value)||0,exp=r2(fl+d.cash-d.cashRefunds),cv=f.elements.counted.value;document.getElementById('co-exp').textContent=money(exp,b);
   const el=document.getElementById('co-diff');if(cv===''){el.textContent='';return}const diff=r2(parseFloat(cv)-exp);
   el.textContent=diff===0?'Balanced':diff>0?`Over ${money(diff,b)}`:`Short ${money(-diff,b)}`;el.className='mono '+(diff===0?'ok':'bad')}
-function ownerCashouts(b){const list=b.cashouts.slice().sort((a,c)=>c.at<a.at?-1:1);
-  return`<div class="page"><div class="page-head"><div><h1>Cash outs</h1><p class="muted">Each register closes its shift under More → Cash out. Online payments are shown separately because they aren’t in the drawer.</p></div></div>
-  <div class="card flush"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Closed</th><th>Register</th><th>By</th><th class="num">Cash sales</th><th class="num">Card</th><th class="num">Online</th><th class="num">Expected</th><th class="num">Counted</th><th class="num">Difference</th></tr></thead><tbody>
-  ${list.length?list.map(c=>`<tr><td>${fmtDT(c.at)}${c.note?`<span class="sub">${h(c.note)}</span>`:''}</td><td>${c.deviceNo||'—'}</td><td>${h((emp(b,c.empId)||{name:'—'}).name)}</td><td class="num mono">${money(c.cash,b)}</td><td class="num mono">${money(c.card,b)}</td><td class="num mono">${money(c.online||0,b)}</td><td class="num mono">${money(c.expected,b)}</td><td class="num mono">${money(c.counted,b)}</td><td class="num"><span class="pill ${c.diff===0?'active':Math.abs(c.diff)<=1?'due':'locked'}">${c.diff===0?'Balanced':(c.diff>0?'+':'−')+money(Math.abs(c.diff),b)}</span></td></tr>`).join(''):'<tr><td colspan="9" class="empty">No cash outs yet.</td></tr>'}
+function ownerCashouts(b){const T=s=>s.closedAt||s.at||s.openedAt||'',list=b.cashouts.slice().sort((a,c)=>T(c)<T(a)?-1:1),who=id=>h((emp(b,id)||{name:'—'}).name);
+  return`<div class="page"><div class="page-head"><div><h1>Shifts</h1><p class="muted">Each register opens and closes its own shifts. Online payments are shown separately because they aren’t in the drawer.</p></div></div>
+  <div class="card flush"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Shift</th><th>Register</th><th>Opened</th><th>Closed</th><th class="num">Cash sales</th><th class="num">Card</th><th class="num">Online</th><th class="num">Expected</th><th class="num">Actual</th><th class="num">Difference</th></tr></thead><tbody>
+  ${list.length?list.map(c=>{const st=c.summary||{},open=c.status==='open',live=open?shiftStats(b,c):null;
+    return`<tr><td>${c.no?'Shift '+c.no:'Cash out'}${c.note?`<span class="sub">${h(c.note)}</span>`:''}</td><td>${c.deviceNo||'—'}</td><td>${c.openedAt?fmtDT(c.openedAt)+`<span class="sub">${who(c.openedBy)}</span>`:'—'}</td><td>${open?'<span class="pill trial">Open</span>':fmtDT(c.closedAt||c.at)+`<span class="sub">${who(c.closedBy||c.empId)}</span>`}</td>
+    <td class="num mono">${money(open?live.cashPay:(st.cashPay??c.cash??0),b)}</td><td class="num mono">${money(open?live.byM.card:((st.byM||{}).card??c.card??0),b)}</td><td class="num mono">${money(open?live.online:(st.online??c.online??0),b)}</td>
+    <td class="num mono">${money(open?live.expected:c.expected,b)}</td><td class="num mono">${open?'—':money(c.counted,b)}</td><td class="num">${open?'—':`<span class="pill ${c.diff===0?'active':Math.abs(c.diff)<=1?'due':'locked'}">${c.diff===0?'Balanced':(c.diff>0?'+':'−')+money(Math.abs(c.diff),b)}</span>`}</td></tr>`}).join(''):'<tr><td colspan="10" class="empty">No shifts yet. Registers open a shift from the menu, under Shift.</td></tr>'}
   </tbody></table></div></div></div>`}
 
 /* ---------- connections (HostView, Skooli Concierge, ...) ---------- */
@@ -1866,7 +1922,10 @@ function buildCustImport(imp){const data=imp.rows.slice(1,20001),m=imp.map,euro=
 function impDate(v){v=String(v||'').trim();if(!v)return null;let m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/),d;
   if(m){let y=+m[3];if(y<100)y+=2000;const a=+m[1],b2=+m[2];d=a>12?new Date(y,b2-1,a,12):new Date(y,a-1,b2,12)}else d=new Date(/^\d{4}-\d{2}-\d{2}$/.test(v)?v+'T12:00:00':v);
   return isNaN(+d)||d.getFullYear()<1990||d>new Date(Date.now()+864e5)?null:d.toISOString()}
-function custMatch(b,c){const dg=c.phone.replace(/\D/g,'');return b.customers.find(x=>(c.code&&x.code===c.code)||(c.email&&(x.email||'').toLowerCase()===c.email)||(dg.length>=7&&(x.phone||'').replace(/\D/g,'')===dg))}
+function custMatch(b,c,fresh){const dg=(c.phone||'').replace(/\D/g,''),nm=(c.name||'').trim().toLowerCase(),pool=b.customers.filter(x=>!fresh||!fresh.has(x.id));
+  const sameName=x=>(x.name||'').trim().toLowerCase()===nm,mail=x=>c.email&&(x.email||'').toLowerCase()===c.email,ph=x=>dg.length>=7&&(x.phone||'').replace(/\D/g,'')===dg;
+  return pool.find(x=>c.code&&x.code===c.code)||pool.find(x=>mail(x)&&sameName(x))||pool.find(x=>ph(x)&&sameName(x))||pool.find(mail)||pool.find(ph)
+    ||(!c.code&&!c.email&&dg.length<7?pool.find(x=>sameName(x)&&!x.email&&(x.phone||'').replace(/\D/g,'').length<7):null)}
 function custImportModal(){openModal(`${modalHead('Import customers from a CSV file','Works with a customer export from Loyverse and most other POS systems or spreadsheets.')}
   <label class="drop" for="cimp-file"><b>Choose a CSV file</b><span class="muted small">You’ll check the columns before anything is imported.</span></label><input type="file" id="cimp-file" accept=".csv,.txt,text/csv" hidden>
   <details><summary class="small"><b>Making your own file?</b> Use these column headings</summary><pre class="code" style="margin-top:8px">Name,Phone,Email,Address,Customer code,Points balance
@@ -1886,10 +1945,10 @@ function custImportMapModal(){const imp=UI.cimp,b=biz(UI.ownerBiz),hdr=imp.rows[
 function prevOf(c,ex){const o={};if(c.visits!=null)o.prevVisits=c.visits;if(c.spent!=null)o.prevSpent=r2(c.spent);if(c.firstVisit)o.prevFirst=c.firstVisit;if(c.lastVisit)o.prevLast=c.lastVisit;if(Object.keys(o).length)o.prevSource=UI.cimp&&UI.cimp.fileName||'';return o}
 Object.assign(A,{custImportAsk(){custImportModal()}});
 Object.assign(F,{custImportRun(f,d){const b=biz(UI.ownerBiz),plan=buildCustImport(UI.cimp),upd=d.get('update')==='on',usePts=d.get('pts')==='on';if(!plan.list.length)return formErr(f,'No customers found in that file.');
-  let added=0,updated=0,kept=0;const counters=[],today=todayStr();
-  for(const c of plan.list){const ex=custMatch(b,c);
-    if(ex){if(!upd){kept++;continue}for(const k of['phone','email','address','code','note'])if(c[k])ex[k]=c[k];if(c.name)ex.name=c.name;Object.assign(ex,prevOf(c,ex));if(usePts&&c.points!=null&&c.points!==ex.points){ex.points=r2(c.points);counters.push(ex)}updated++}
-    else{const n=Object.assign({id:uid(),name:c.name,phone:c.phone,email:c.email,address:c.address,code:c.code,note:c.note,points:usePts&&c.points!=null?r2(c.points):0,createdAt:c.firstVisit?localYmd(c.firstVisit):today},prevOf(c,{}));b.customers.push(n);if(n.points)counters.push(n);added++}}
+  let added=0,updated=0,kept=0;const counters=[],today=todayStr(),fresh=new Set();
+  for(const c of plan.list){const ex=custMatch(b,c,fresh);
+    if(ex){fresh.add(ex.id);if(!upd){kept++;continue}for(const k of['phone','email','address','code','note'])if(c[k])ex[k]=c[k];if(c.name)ex.name=c.name;Object.assign(ex,prevOf(c,ex));if(usePts&&c.points!=null&&c.points!==ex.points){ex.points=r2(c.points);counters.push(ex)}updated++}
+    else{const n=Object.assign({id:uid(),name:c.name,phone:c.phone,email:c.email,address:c.address,code:c.code,note:c.note,points:usePts&&c.points!=null?r2(c.points):0,createdAt:c.firstVisit?localYmd(c.firstVisit):today},prevOf(c,{}));b.customers.push(n);fresh.add(n.id);if(n.points)counters.push(n);added++}}
   save();counters.forEach(c=>counterSet(b,'customer',c.id,c.points));flush();UI.cimp=null;closeModal();render();
   toast(`Imported: ${added} new, ${updated} updated${kept?`, ${kept} left as they were`:''}`)}});
 document.addEventListener('change',e=>{const t=e.target;
@@ -1898,6 +1957,146 @@ document.addEventListener('change',e=>{const t=e.target;
       const map={};CIMP_FIELDS.forEach(([k])=>map[k]=guessCustCol(p.rows[0],k));if(map.name>=0&&(map.name===map.first||map.name===map.last)){map.first=-1;map.last=-1}
       UI.cimp={rows:p.rows,delim:p.delim,map,fileName:file.name};custImportMapModal()};fr.onerror=()=>toast('Couldn’t read that file.');fr.readAsText(file)}
   else if(t.form&&t.form.id==='cimp-form'){const fd=new FormData(t.form);CIMP_FIELDS.forEach(([k])=>UI.cimp.map[k]=+fd.get('m_'+k));UI.cimp.update=fd.get('update')==='on';UI.cimp.pts=fd.get('pts')==='on';custImportMapModal()}});
+/* ---------- Loyverse-style register: icons, menu, shifts ---------- */
+const IC=(d,extra='')=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+const I={
+  menu:IC('<path d="M4 6h16M4 12h16M4 18h16"/>'),
+  addUser:IC('<circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/>'),
+  dots:IC('<circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/>'),
+  search:IC('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  back:IC('<path d="M19 12H5M12 19l-7-7 7-7"/>'),
+  history:IC('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>'),
+  cart:IC('<path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>'),
+  receipt:IC('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'),
+  clock:IC('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  chart:IC('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  printer:IC('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>'),
+  user:IC('<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 16 0v1"/>'),
+  office:IC('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>'),
+  store:IC('<path d="M4 10v10h16V10"/><path d="M2 10l2-6h16l2 6z"/>'),
+  out:IC('<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'),
+};
+function tileBadges(i,b){return`<span class="t-badges"><span class="t-chip">${money(i.price,b)}</span>${i.track?`<span class="t-chip ${i.stock<=5?'low':''}">${i.stock<=0?'Out':i.stock+' left'}</span>`:''}${(i.modifierIds||[]).length?'<span class="t-chip">+</span>':''}</span>`}
+function itemTile(i,b){return`<button class="tile ${i.image?'has-img':''}" data-a="addItem" data-id="${i.id}" style="--tile:${i.color}${i.image?`;--img:url(${i.image})`:''}" aria-label="${h(i.name)}, ${money(i.price,b)}">${tileBadges(i,b)}${i.ageCheck?'<span class="age">18+</span>':''}<span class="tile-name">${h(i.name)}</span></button>`}
+function catTile(id,name,color,items){const pic=items.find(i=>i.image);
+  return`<button class="tile cat-tile ${pic?'has-img':''}" data-a="cat" data-id="${id}" style="--tile:${color}${pic?`;--img:url(${pic.image})`:''}"><span class="t-badges"><span class="t-chip">${items.length} item${items.length===1?'':'s'}</span></span><span class="tile-name">${h(name)}</span></button>`}
+function catOptions(b){return[['home','Categories'],['all','All items']].concat(b.categories.filter(c=>b.items.some(i=>i.catId===c.id)).map(c=>[c.id,c.name])).map(([v,l])=>`<option value="${v}" ${UI.cat===v?'selected':''}>${h(l)}</option>`).join('')}
+function posBar(title,right,left){return`<header class="pos-bar dark"><div class="pos-bar-in gut">${left||`<button class="icon-btn bar-ic" data-a="drawer" aria-label="Menu">${I.menu}</button>`}${title}<span class="grow"></span><span class="sync"></span>${right||''}</div></header>`}
+function posMain(b){
+  const s=openShiftOf(b);
+  return`${posBar(`<button class="pos-title" data-a="toggleTicket" aria-label="Show ticket">Ticket <span class="tk-count" id="tk-count">0</span></button>`,
+      `<button class="icon-btn bar-ic" data-a="custPickAsk" aria-label="Add customer to ticket">${I.addUser}</button><button class="icon-btn bar-ic" data-a="tkMenu" aria-label="Ticket options">${I.dots}</button>`)}${posBanner(b)}
+  ${s?'':`<div class="banner info gut">No shift is open on this register. <button class="link" data-a="drShift">Open shift</button></div>`}
+  <div class="pos"><section class="catalog">
+    <div class="pos-actions"><button class="pa-btn" id="pa-left" data-a="openTickets">Open tickets</button><button class="pa-btn charge" id="pa-charge" data-a="chargeAsk" disabled>Charge<span class="mono" id="pa-total">${money(0,b)}</span></button></div>
+    <div class="cat-row"><select id="cat-select" class="cat-select" aria-label="Show">${catOptions(b)}</select><button class="icon-btn cat-search" data-a="searchToggle" aria-label="Search items">${I.search}</button></div>
+    <input id="pos-search" class="input pos-search" type="search" placeholder="Search, or scan a barcode and press Enter" value="${h(UI.q)}" autocomplete="off" aria-label="Search items" ${UI.searchOpen||UI.q?'':'hidden'}>
+    <div class="grid" id="grid"></div></section>
+    <aside class="ticket ${UI.ticketOpen?'open':''}" id="ticket" aria-label="Current ticket"></aside></div>`;
+}
+function syncPosButtons(b,t,c,n){const tc=document.getElementById('tk-count');if(tc)tc.textContent=n;
+  const pc=document.getElementById('pa-charge'),pt=document.getElementById('pa-total');if(pc)pc.disabled=!t.lines.length;if(pt)pt.textContent=money(c.total,b);
+  const pl=document.getElementById('pa-left');if(pl){const save=t.lines.length>0;pl.textContent=save?(t.id?'Update':'Save'):'Open tickets';pl.dataset.a=save?'saveTicketAsk':'openTickets'}}
+
+/* the slide-out menu */
+function drawerModal(){const b=biz(UI.posBiz),e=emp(b,UI.emp),d=lsGet(DEVICE_KEY)||{},on=v=>UI.posView===v?'on':'';
+  const it=(a,label,icon,cls='')=>`<button class="dr-item ${cls}" data-a="${a}">${icon}<span>${label}</span></button>`;
+  openModal(`<div class="dr-head">${logo()}<div><b>${h(b.name)}</b><small>${h(e?e.name:'')} · Register ${d.no||'—'}</small></div></div>
+  <nav class="dr-list">${it('drSales','Sales',I.cart,on('sales'))}${it('posReceipts','Receipts',I.receipt)}${it('drShift','Shift',I.clock,on('shift'))}${can(e,'reports')?it('posSummary','Today so far',I.chart):''}
+    ${it('printerAsk','Printer',I.printer)}${it('lockPos','Switch employee',I.user)}<a class="dr-item" href="${WEB_URL}" target="_blank" rel="noopener">${I.office}<span>Back office</span></a>
+    <hr>${it('unpair','Change business',I.store)}${APP_MODE==='register'||APP_MODE==='all'?it('signOut','Sign out',I.out):''}</nav>
+  <div class="dr-foot"><span class="sync"></span><small class="muted">IslandTill POS</small></div>`,'drawer');syncBadge()}
+function tkMenuModal(){const t=UI.ticket,has=t.lines.length;
+  openModal(`${modalHead('Ticket')}<div class="list-rows">
+    <button class="list-row" data-a="discountAsk" ${has?'':'disabled'}><span class="grow"><b>Discount</b><span class="sub muted small">Take money or a percentage off this ticket</span></span></button>
+    <button class="list-row" data-a="saveTicketAsk" ${has?'':'disabled'}><span class="grow"><b>${t.id?'Update open ticket':'Save as open ticket'}</b><span class="sub muted small">Keep it open, like a bar tab or a table</span></span></button>
+    <button class="list-row" data-a="openTickets"><span class="grow"><b>Open tickets</b></span></button>
+    <button class="list-row" data-a="clearAsk" ${has||t.id?'':'disabled'}><span class="grow"><b>Clear ticket</b><span class="sub muted small">Remove everything from this ticket</span></span></button></div>`,'sm')}
+
+/* shifts */
+function devNo(){return(lsGet(DEVICE_KEY)||{}).no||0}
+function openShiftOf(b){const n=devNo();return b.cashouts.find(s=>s.status==='open'&&s.deviceNo===n)}
+function shiftStats(b,s){const pre=s.deviceNo+'-',from=s.openedAt||s.from,to=s.closedAt||'9999';const inP=t=>t&&t>=from&&t<=to;
+  const mine=b.receipts.filter(r=>String(r.no||'').startsWith(pre)),sales=mine.filter(r=>inP(r.at)),refs=mine.filter(r=>r.refunded&&inP(r.refundAt));
+  const sum=(a,f)=>r2(a.reduce((x,r)=>x+f(r),0)),moves=s.moves||[];
+  const cashPay=sum(sales.filter(r=>r.method==='cash'),r=>r.total),cashRef=sum(refs.filter(r=>r.method==='cash'),r=>r.total);
+  const pin=sum(moves.filter(m=>m.type==='in'),m=>m.amount),pout=sum(moves.filter(m=>m.type==='out'),m=>m.amount);
+  const gross=sum(sales,r=>r.total-r.tax+(r.disc||0)+(r.pts||0)),refunds=sum(refs,r=>r.total-r.tax),disc=sum(sales,r=>(r.disc||0)+(r.pts||0));
+  const byM={};POS_METHODS.forEach(k=>byM[k]=r2(sum(sales.filter(r=>r.method===k),r=>r.total)-sum(refs.filter(r=>r.method===k),r=>r.total)));
+  const onl=b.receipts.filter(r=>r.method==='online'&&!r.refunded&&inP(r.at));
+  return{cashPay,cashRef,pin,pout,expected:r2((+s.float||0)+cashPay-cashRef+pin-pout),gross,refunds,disc,net:r2(gross-refunds-disc),tax:r2(sum(sales,r=>r.tax)-sum(refs,r=>r.tax)),byM,online:sum(onl,r=>r.total),receipts:sales.length}}
+function shiftBody(b,s,st,closed){const row=(l,v,cls='')=>`<div class="sh-row ${cls}"><span>${l}</span><span class="mono">${v}</span></div>`,who=id=>h((emp(b,id)||{name:'—'}).name);
+  return`${row('Shift number: '+s.no,'')}<div class="sh-row"><span>Shift opened: ${who(s.openedBy)}</span><span>${fmtDT(s.openedAt)}</span></div>${closed?`<div class="sh-row"><span>Shift closed: ${who(s.closedBy)}</span><span>${fmtDT(s.closedAt)}</span></div>`:''}
+  <h3 class="sh-h">Cash drawer</h3>${row('Starting cash',money(+s.float||0,b))}${row('Cash payments',money(st.cashPay,b))}${row('Cash refunds',money(st.cashRef,b))}${row('Paid in',money(st.pin,b))}${row('Paid out',money(st.pout,b))}${row('Expected cash amount',money(st.expected,b),'strong')}
+  ${closed?`${row('Actual cash amount',money(s.counted,b),'strong')}${row('Difference',(s.diff>0?'+':s.diff<0?'−':'')+money(Math.abs(s.diff),b),s.diff===0?'':'bad')}`:''}
+  <h3 class="sh-h">Sales summary</h3>${row('Gross sales',money(st.gross,b),'strong')}${row('Refunds',money(st.refunds,b))}${row('Discounts',money(st.disc,b))}${row('Net sales',money(st.net,b),'strong')}
+  ${POS_METHODS.map(k=>row(METHODS[k],money(st.byM[k],b))).join('')}${row('Taxes',money(st.tax,b))}
+  ${st.online?`<h3 class="sh-h">Online payments</h3>${row('From your connections (not in the drawer)',money(st.online,b))}`:''}
+  ${(s.moves||[]).length?`<h3 class="sh-h">Cash management</h3>${s.moves.map(m=>row(`${m.type==='in'?'Paid in':'Paid out'} · ${fmtTime(m.at)}${m.note?' · '+h(m.note):''}`,(m.type==='in'?'+':'−')+money(m.amount,b))).join('')}`:''}`}
+function shiftView(b){const s=openShiftOf(b);
+  const head=posBar('<span class="pos-title as-text">Shift</span>',`<button class="icon-btn bar-ic" data-a="shiftHistory" aria-label="Past shifts">${I.history}</button>`);
+  if(!s){const last=b.cashouts.filter(x=>x.deviceNo===devNo()&&x.status!=='open').sort((a,c)=>(a.closedAt||a.at)<(c.closedAt||c.at)?-1:1).pop();
+    return head+`<div class="scroll"><div class="shift-page gut"><form class="card shift-open" data-form="shiftOpen" novalidate><h2>Open shift</h2><p class="muted">Count the cash in the drawer before you start selling.</p>
+      <label class="field"><span>Starting cash</span><input class="input big mono" name="float" id="so-float" type="number" step="0.01" min="0" inputmode="decimal" value="${(last&&last.nextFloat!=null?+last.nextFloat:0).toFixed(2)}"></label>
+      <p class="form-err"></p><button class="btn primary block xl">Open shift</button></form></div></div>`}
+  return head+`<div class="scroll"><div class="shift-page gut"><button class="btn outline block xl" data-a="cashMgmt">Cash management</button><button class="btn outline block xl" data-a="shiftCloseAsk">Close shift</button>
+    <div class="sh-list">${shiftBody(b,s,shiftStats(b,s),false)}</div></div></div>`}
+function shiftHistoryView(b){const list=b.cashouts.filter(s=>s.deviceNo===devNo()&&s.status!=='open').sort((a,c)=>(c.closedAt||c.at)<(a.closedAt||a.at)?-1:1);
+  return posBar('<span class="pos-title as-text">Past shifts</span>','',`<button class="icon-btn bar-ic" data-a="drShift" aria-label="Back to shift">${I.back}</button>`)+
+  `<div class="scroll"><div class="shift-page gut">${list.length?`<div class="list-rows">${list.map(s=>`<button class="list-row" data-a="shiftShow" data-id="${s.id}"><span class="grow"><b>${s.no?'Shift '+s.no:'Cash out'}</b><span class="sub muted small">${s.openedAt?fmtDT(s.openedAt)+' – ':''}${fmtDT(s.closedAt||s.at)}</span></span><span class="pill ${s.diff===0?'active':Math.abs(s.diff||0)<=1?'due':'locked'}">${s.diff===0?'Balanced':(s.diff>0?'+':'−')+money(Math.abs(s.diff||0),b)}</span></button>`).join('')}</div>`:'<p class="empty">No closed shifts on this register yet.</p>'}</div></div>`}
+function cashMgmtModal(){const b=biz(UI.posBiz),s=openShiftOf(b);if(!s)return;
+  openModal(`${modalHead('Cash management','Money put into or taken out of the drawer during this shift.')}<form id="cm-form" class="form-grid" novalidate onsubmit="return false">
+    <label class="field span2"><span>Amount</span><input class="input big mono" id="cm-amount" type="number" step="0.01" min="0" inputmode="decimal" autofocus></label>
+    <label class="field span2"><span>Comment</span><input class="input" id="cm-note" placeholder="e.g. Bought ice, change for the float"></label>
+    <p class="form-err span2"></p><button type="button" class="btn xl" data-a="cashMove" data-t="in">Pay in</button><button type="button" class="btn xl" data-a="cashMove" data-t="out">Pay out</button></form>
+    ${(s.moves||[]).length?`<div class="list-rows">${s.moves.slice().reverse().map(m=>`<div class="list-row"><span class="grow"><b>${m.type==='in'?'Paid in':'Paid out'}</b><span class="sub muted small">${fmtTime(m.at)} · ${h((emp(b,m.empId)||{name:''}).name)}${m.note?' · '+h(m.note):''}</span></span><span class="mono">${m.type==='in'?'+':'−'}${money(m.amount,b)}</span></div>`).join('')}</div>`:''}`,'sm')}
+function shiftCloseModal(){const b=biz(UI.posBiz),s=openShiftOf(b);if(!s)return;const st=shiftStats(b,s);UI.closing={s,st};
+  openModal(`${modalHead('Close shift')}<form data-form="shiftClose" class="form-grid" novalidate>
+    <div class="sh-row strong span2"><span>Expected cash amount</span><span class="mono">${money(st.expected,b)}</span></div>
+    <label class="field span2"><span>Actual cash amount</span><input class="input big mono" name="counted" id="sc-counted" type="number" step="0.01" min="0" inputmode="decimal" required autofocus></label>
+    <div class="sh-row span2"><span>Difference</span><span class="mono" id="sc-diff">—</span></div>
+    <label class="field"><span>Leave in drawer for next shift</span><input class="input mono" name="next" id="sc-next" type="number" step="0.01" min="0" value="${(+s.float||0).toFixed(2)}"></label>
+    <label class="field"><span>Note</span><input class="input" name="note" id="sc-note" placeholder="Optional"></label>
+    <p class="form-err span2"></p><button class="btn primary block xl span2">Close shift</button></form>`,'sm')}
+
+Object.assign(A,{
+  drawer(){drawerModal()},
+  drSales(){closeModal();UI.posView='sales';render()},
+  drShift(){closeModal();UI.posView='shift';render()},
+  shiftHistory(){UI.posView='shifts';render()},
+  shiftShow(t){const b=biz(UI.posBiz),s=b.cashouts.find(x=>x.id===t.dataset.id);if(!s)return;
+    if(!s.openedAt){openModal(`${modalHead('Cash out',fmtDT(s.at))}<div class="sh-list">${['Cash sales:'+money(s.cash,b),'Card:'+money(s.card,b),'Expected:'+money(s.expected,b),'Counted:'+money(s.counted,b),'Difference:'+money(s.diff,b)].map(x=>{const[k,v]=x.split(':');return`<div class="sh-row"><span>${k}</span><span class="mono">${v}</span></div>`}).join('')}</div>`,'sm');return}
+    openModal(`${modalHead('Shift '+s.no)}<div class="sh-list">${shiftBody(b,s,s.summary||shiftStats(b,s),true)}</div>`,'sm')},
+  tkMenu(){tkMenuModal()},
+  clearAsk(){closeModal();A.clearTicket()},
+  searchToggle(){UI.searchOpen=!UI.searchOpen;const si=document.getElementById('pos-search');if(!si)return;si.hidden=!UI.searchOpen;
+    if(UI.searchOpen)si.focus();else if(UI.q){UI.q='';si.value='';renderGrid()}},
+  cashMgmt(){cashMgmtModal()},
+  shiftCloseAsk(){shiftCloseModal()},
+  cashMove(t){const f=document.getElementById('cm-form'),amt=r2(parseFloat(document.getElementById('cm-amount').value));
+    if(!(amt>0))return formErr(f,'Enter an amount above zero.');const b=biz(UI.posBiz),s=openShiftOf(b);if(!s)return closeModal();
+    s.moves=(s.moves||[]).concat({id:uid(),type:t.dataset.t,amount:amt,note:document.getElementById('cm-note').value.trim().slice(0,120),at:new Date().toISOString(),empId:UI.emp});
+    save();closeModal();render();toast(`${t.dataset.t==='in'?'Paid in':'Paid out'} ${money(amt,b)}`)},
+});
+Object.assign(F,{
+  shiftOpen(f,d){const b=biz(UI.posBiz),fl=r2(parseFloat(d.get('float'))||0);if(fl<0)return formErr(f,'Starting cash can’t be negative.');if(openShiftOf(b))return render();
+    const n=devNo(),no=b.cashouts.filter(x=>x.deviceNo===n&&x.openedAt).length+1;
+    b.cashouts.push({id:uid(),status:'open',deviceNo:n,no,openedAt:new Date().toISOString(),openedBy:UI.emp,float:fl,moves:[]});save();UI.posView='sales';render();toast(`Shift ${no} opened`)},
+  shiftClose(f,d){const b=biz(UI.posBiz),x=UI.closing;if(!x)return;const counted=parseFloat(d.get('counted'));if(!(counted>=0))return formErr(f,'Enter the cash you counted in the drawer.');
+    const s=b.cashouts.find(c=>c.id===x.s.id);if(!s||s.status!=='open')return closeModal();const st=shiftStats(b,Object.assign({},s,{closedAt:new Date().toISOString()}));
+    Object.assign(s,{status:'closed',closedAt:new Date().toISOString(),closedBy:UI.emp,counted:r2(counted),expected:st.expected,diff:r2(counted-st.expected),nextFloat:r2(parseFloat(d.get('next'))||0),note:String(d.get('note')||'').trim().slice(0,200),summary:st,
+      cash:st.cashPay,card:st.byM.card,other:st.byM.other,online:st.online,at:new Date().toISOString()});
+    save();closeModal();UI.posView='shift';render();toast(s.diff===0?'Shift closed. Drawer balanced.':`Shift closed. ${s.diff>0?'Over':'Short'} by ${money(Math.abs(s.diff),b)}.`)},
+});
+document.addEventListener('change',e=>{if(e.target.id==='cat-select'){UI.cat=e.target.value;renderGrid();const g=document.getElementById('grid');if(g)g.scrollTop=0}});
+document.addEventListener('input',e=>{if(e.target.id==='sc-counted'&&UI.closing){const v=e.target.value,el=document.getElementById('sc-diff'),b=biz(UI.posBiz);if(v===''){el.textContent='—';return}
+  const dd=r2(parseFloat(v)-UI.closing.st.expected);el.textContent=dd===0?'Balanced':(dd>0?'Over ':'Short ')+money(Math.abs(dd),b);el.className='mono '+(dd===0?'ok':'bad')}});
+/* barcode scanners type quickly and press Enter: catch that on the sales screen even when the search box is closed */
+let scanBuf='',scanT;
+document.addEventListener('keydown',e=>{if(!onPOS()||!UI.emp||UI.posView!=='sales'||!modalRoot.hidden)return;const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;
+  if(e.key==='Enter'&&scanBuf.length>=3){const b=biz(UI.posBiz),code=scanBuf;scanBuf='';const it=b&&b.items.find(i=>i.sku===code);if(it){A.addItem({dataset:{id:it.id}});toast(`Added ${it.name}`)}else toast(`No item with barcode ${code}`);e.preventDefault();return}
+  if(e.key.length===1&&!e.ctrlKey&&!e.metaKey){scanBuf+=e.key;clearTimeout(scanT);scanT=setTimeout(()=>scanBuf='',250)}},true);
+
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const fn=A[t.dataset.a];if(fn){e.preventDefault();fn(t,e)}});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const fn=F[f.dataset.form];if(fn)fn(f,new FormData(f))});
@@ -1926,9 +2125,9 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- init ---------- */
 let S={platform:{graceDays:5,payInstructions:'',plans:[],payments:[]},businesses:[]};
-const UI={posBiz:null,emp:null,pin:'',pinMode:'in',pinErr:'',ticket:newTicket(),ticketOpen:false,cat:'home',q:'',pay:{method:'cash'},ov:null,refund:null,
+const UI={posBiz:null,emp:null,pin:'',pinMode:'in',pinErr:'',ticket:newTicket(),ticketOpen:false,cat:'all',q:'',pay:{method:'cash'},ov:null,refund:null,
   ownerBiz:null,ownerTab:'dashboard',range:7,itemCat:'all',showCodes:false,adminTab:'businesses',adminFilter:'all',
-  authMode:'in',authNotice:'',recovery:false,adminCode:null,dirty:false};
+  posView:'sales',searchOpen:false,authMode:'in',authNotice:'',recovery:false,adminCode:null,dirty:false};
 const LOADERR={};
 function noCloud(){return`${bar(`<span class="brand">${logo()}IslandTill<em>POS</em></span>`,'')}<div class="center-wrap gut"><div class="card login"><h2>Can’t reach IslandTill POS</h2><p class="muted">The app couldn’t load. Check the internet connection, then reload.</p><button class="btn primary" onclick="location.reload()">Reload</button></div></div>`}
 async function boot(){
