@@ -233,6 +233,9 @@ span.chip{cursor:default}
 .side button.on{background:var(--accent-soft);color:var(--accent)}
 .side .nav-n{margin-left:auto;font-size:.72rem;background:var(--surface-2);color:var(--muted);border-radius:999px;padding:1px 7px}
 .side-foot{margin-top:auto;padding:14px .7rem 0;font-size:.78rem;color:var(--muted)}
+.nav-group{font:700 .68rem var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:14px .7rem 4px;opacity:.8}
+.side-head,.side-links,.nav-toggle,.nav-scrim,.bt-page{display:none}
+.bar-links{display:contents}
 .main{overflow:auto;padding:26px max(16px,env(safe-area-inset-right,0px)) 56px 28px;min-width:0}
 .page{display:flex;flex-direction:column;gap:18px;max-width:1160px}
 .page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
@@ -436,10 +439,27 @@ label.list-row{cursor:pointer}
   .mobile-only{display:inline-grid}
   .catalog{padding-right:max(16px,env(safe-area-inset-right,0px))}
   .grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
-  .shell{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
-  .side{flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));gap:4px}
+  .shell{grid-template-columns:1fr}
+  .nav-toggle{display:inline-grid;margin-left:-6px;width:40px;height:40px;color:var(--ink)}
+  .nav-toggle svg{width:24px;height:24px}
+  .bar-links,.bt-tag{display:none}
+  .bar{flex-wrap:nowrap}
+  .bar-title{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+  .bar-title .bt-page{display:block;font-size:1.05rem}
+  .bar-title .bt-biz{font-size:.72rem;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side{position:fixed;top:0;bottom:0;left:0;width:min(290px,84vw);z-index:60;transform:translateX(-102%);transition:transform .22s ease;box-shadow:var(--shadow);border-right:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(18px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+  .side.open{transform:none}
+  .side button{padding:.7rem .8rem;font-size:.98rem}
   .side .side-foot{display:none}
-  .side button{padding:.45rem .65rem;font-size:.84rem}
+  .side-head{display:flex;align-items:center;gap:10px;padding:2px .5rem 14px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+  .side-head div{display:flex;flex-direction:column;min-width:0}
+  .side-head b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side-links{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+  .side-links .pill{align-self:flex-start;margin:0 .5rem 6px}
+  .side-links .btn{justify-content:flex-start;text-align:left}
+  .nav-scrim{display:block;position:fixed;inset:0;z-index:55;background:rgba(6,22,51,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+  .nav-scrim.open{opacity:1;pointer-events:auto}
+  .t-rcpt :is(th,td):nth-child(3),.t-rcpt :is(th,td):nth-child(4),.t-cust :is(th,td):nth-child(2),.t-cust :is(th,td):nth-child(5),.t-cust :is(th,td):nth-child(6),.t-items :is(th,td):nth-child(2),.t-items :is(th,td):nth-child(3),.t-items :is(th,td):nth-child(5),.t-items :is(th,td):nth-child(6),.t-emp :is(th,td):nth-child(4){display:none}
   .main{padding:18px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
   .who span:last-child{display:none}
 }
@@ -1033,8 +1053,12 @@ function viewOwner(){
   if(st.key==='grace')banner=`<div class="banner warn gut"><b>Payment overdue.</b> Your ${h(plan(b.planId).name)} plan was due ${fmtDate(b.paidThrough)}. Access pauses on ${fmtDate(addDays(b.paidThrough,S.platform.graceDays+1))}. <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
   else if(st.key==='due')banner=`<div class="banner warn gut">Your next monthly payment of <b class="mono">${money(plan(b.planId).price,b)}</b> is due ${rel(st.left)} (${fmtDate(b.paidThrough)}). <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
   else if(st.key==='trial')banner=`<div class="banner info gut">Free trial ends ${fmtDate(b.paidThrough)}. <button class="link" data-a="otab" data-t="subscription">Choose how to pay</button></div>`;
-  return`${bar(`<span class="brand">${logo()}</span><span class="bar-title">${h(b.name)}</span><span class="muted small hide-sm">Back office</span>`,`${pill(st)}${APP_MODE==='all'?'<a class="btn ghost sm" href="#pos">Register</a>':`<a class="btn ghost sm" href="${APK_URL}" target="_blank" rel="noopener">Get the register app</a>`}${accessible().length>1||IS_ADMIN?'<button class="btn ghost sm" data-a="switchBiz">Switch business</button>':''}${IS_ADMIN?`<a class="btn ghost sm" href="${APP_MODE==='office'?'hq/':'#admin'}">Admin</a>`:''}<button class="btn ghost sm" data-a="signOut">Sign out</button>`)}${banner}
-  <div class="shell"><nav class="side" aria-label="Back office">${tabs.map(([k,l,n])=>`<button class="${UI.ownerTab===k?'on':''}" data-a="otab" data-t="${k}">${l}${n!=null?`<span class="nav-n">${n}</span>`:''}</button>`).join('')}<div class="side-foot">${h(b.ownerName)}<br>${h(b.email)}</div></nav>
+  const T=Object.fromEntries(tabs.map(t=>[t[0],t]));
+  const groups=[['Reports',['dashboard','receipts','cashouts']],['Items',['items','modifiers']],['Employees',['employees','clock']],['Customers',['customers']],['Settings',['receiptsetup','connections','subscription','settings']]];
+  const navBtn=k=>{const[,l,n]=T[k];return`<button class="${UI.ownerTab===k?'on':''}" data-a="otab" data-t="${k}">${l}${n!=null?`<span class="nav-n">${n}</span>`:''}</button>`};
+  const cur=(T[UI.ownerTab]||T.dashboard)[1];
+  return`${bar(`<button class="icon-btn nav-toggle" data-a="navOpen" aria-label="Menu" aria-expanded="${!!UI.navOpen}">${I.menu}</button><span class="brand">${logo()}</span><span class="bar-title"><span class="bt-biz">${h(b.name)}</span><span class="bt-page">${h(cur)}</span></span><span class="muted small bt-tag">Back office</span>`,`<span class="bar-links">${pill(st)}${APP_MODE==='all'?'<a class="btn ghost sm" href="#pos">Register</a>':`<a class="btn ghost sm" href="${WEB_URL}register/" target="_blank" rel="noopener">Open register</a>`}${accessible().length>1||IS_ADMIN?'<button class="btn ghost sm" data-a="switchBiz">Switch business</button>':''}${IS_ADMIN?`<a class="btn ghost sm" href="${APP_MODE==='office'?'hq/':'#admin'}">Admin</a>`:''}<button class="btn ghost sm" data-a="signOut">Sign out</button></span>`)}${banner}
+  <div class="shell"><div class="nav-scrim${UI.navOpen?' open':''}" data-a="navClose"></div><nav class="side${UI.navOpen?' open':''}" aria-label="Back office"><div class="side-head"><span class="brand">${logo()}</span><div><b>${h(b.name)}</b><span class="small muted">${h(b.ownerName||'')}</span></div></div>${groups.map(([g,ks])=>`<div class="nav-group">${g}</div>${ks.filter(k=>T[k]).map(navBtn).join('')}`).join('')}<div class="side-links">${pill(st)}${APP_MODE==='all'?'<a class="btn ghost sm" href="#pos">Register</a>':`<a class="btn ghost sm" href="${WEB_URL}register/" target="_blank" rel="noopener">Open register</a>`}${accessible().length>1||IS_ADMIN?'<button class="btn ghost sm" data-a="switchBiz">Switch business</button>':''}${IS_ADMIN?`<a class="btn ghost sm" href="${APP_MODE==='office'?'hq/':'#admin'}">Admin</a>`:''}<button class="btn ghost sm" data-a="signOut">Sign out</button></div><div class="side-foot">${h(b.ownerName)}<br>${h(b.email)}</div></nav>
   <main class="main" id="main">${ownerPage(b,st)}</main></div>`;
 }
 function ownerPage(b,st){
@@ -1083,7 +1107,7 @@ function ownerReceipts(b){
   const list=b.receipts.slice().sort((a,c)=>c.at<a.at?-1:1).slice(0,300);
   return`<div class="page"><div class="page-head"><div><h1>Receipts</h1><p class="muted">Most recent ${list.length} of ${b.receipts.length}. Open one to view or refund it.</p></div>
   <input id="rcpt-q" class="input" style="max-width:280px" type="search" placeholder="Find receipt number or employee" aria-label="Find receipt"></div>
-  <div class="card flush"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Receipt</th><th>Date</th><th>Employee</th><th>Payment</th><th class="num">Total</th><th></th></tr></thead><tbody id="rcpt-body">
+  <div class="card flush"><div class="tbl-wrap"><table class="tbl t-rcpt"><thead><tr><th>Receipt</th><th>Date</th><th>Employee</th><th>Payment</th><th class="num">Total</th><th></th></tr></thead><tbody id="rcpt-body">
   ${list.map(r=>{const e=emp(b,r.empId);return`<tr class="click" data-a="ownerRcpt" data-id="${r.id}" data-find="${h((r.no+' '+(e?e.name:'')).toLowerCase())}"><td class="mono">${h(r.no)}</td><td>${fmtDT(r.at)}</td><td>${h(e?e.name:'—')}</td><td>${METHODS[r.method]}${r.source?' · '+h(r.source):''}</td><td class="num mono">${money(r.total,b)}</td><td>${r.refunded?'<span class="pill locked">Refunded</span>':''}</td></tr>`}).join('')}
   </tbody></table></div></div></div>`;
 }
@@ -1097,7 +1121,7 @@ function ownerCustomers(b){
   <div class="kpis"><div class="kpi"><span class="eyebrow">Customers</span><span class="v">${list.length}</span><span class="d flat">${active} have bought something</span></div>
     <div class="kpi"><span class="eyebrow">Sales with a customer, 30 days</span><span class="v">${all30?Math.round(withCust/all30*100):0}%</span><span class="d flat">${withCust} of ${all30} receipts</span></div>
     <div class="kpi"><span class="eyebrow">Points outstanding</span><span class="v">${pts(ptsOut)}</span><span class="d flat">worth ${money(ptsOut,b)} in discounts</span></div></div>
-  <div class="card flush"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Customer</th><th>Contact</th><th class="num">Visits</th><th class="num">Total spent</th><th class="num">Points</th><th>Last visit</th></tr></thead><tbody id="cust-body">
+  <div class="card flush"><div class="tbl-wrap"><table class="tbl t-cust"><thead><tr><th>Customer</th><th>Contact</th><th class="num">Visits</th><th class="num">Total spent</th><th class="num">Points</th><th>Last visit</th></tr></thead><tbody id="cust-body">
   ${list.length?list.map(c=>{const s=st[c.id];return`<tr class="click" data-a="custOpen" data-id="${c.id}" data-find="${h([c.name,c.phone,c.email,c.code].join(' ').toLowerCase())}"><td><b>${h(c.name)}</b>${c.code?`<span class="sub mono">#${h(c.code)}</span>`:''}</td><td>${h(c.phone||'—')}<span class="sub">${h(c.email||'')}</span></td><td class="num">${s?s.visits:0}</td><td class="num mono">${money(s?s.spent:0,b)}</td><td class="num mono">${pts(c.points)}</td><td>${s?fmtDate(localYmd(s.last)):'<span class="muted">Never</span>'}</td></tr>`}).join(''):'<tr><td colspan="6" class="empty">No customers yet. Add one here, or tap “Add customer” on the register during a sale.</td></tr>'}
   </tbody></table></div></div></div>`;
 }
@@ -1134,7 +1158,7 @@ function ownerItems(b){
   const list=b.items.filter(i=>UI.itemCat==='all'||i.catId===UI.itemCat);
   return`<div class="page"><div class="page-head"><div><h1>Items</h1><p class="muted">${b.items.length} items in ${b.categories.length} categories. Tile colours show on the register.</p></div><div class="actions"><button class="btn" data-a="importAsk">Import from CSV</button><button class="btn" data-a="catManage">Categories</button><button class="btn primary" data-a="itemEdit">Add item</button></div></div>
   <div class="chips"><button class="chip ${UI.itemCat==='all'?'on':''}" data-a="itemCat" data-id="all">All</button>${b.categories.map(c=>`<button class="chip ${UI.itemCat===c.id?'on':''}" data-a="itemCat" data-id="${c.id}">${h(c.name)}</button>`).join('')}</div>
-  <div class="card flush"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Category</th><th>Barcode</th><th class="num">Price</th><th class="num">Cost</th><th class="num">Margin</th><th class="num">In stock</th></tr></thead><tbody>
+  <div class="card flush"><div class="tbl-wrap"><table class="tbl t-items"><thead><tr><th>Item</th><th>Category</th><th>Barcode</th><th class="num">Price</th><th class="num">Cost</th><th class="num">Margin</th><th class="num">In stock</th></tr></thead><tbody>
   ${list.length?list.map(i=>{const c=b.categories.find(x=>x.id===i.catId);const m=i.price?Math.round((i.price-i.cost)/i.price*100):0;return`<tr class="click" data-a="itemEdit" data-id="${i.id}"><td>${i.image?`<img class="thumb" src="${i.image}" alt="">`:`<span class="swatch" style="--sw:${i.color}"></span>`}<b>${h(i.name)}</b>${i.ageCheck?' <span class="pill neutral">18+ ID</span>':''}${(i.modifierIds||[]).length?`<span class="sub">Modifiers: ${i.modifierIds.map(id=>(b.modifiers.find(m=>m.id===id)||{}).name).filter(Boolean).map(h).join(', ')}</span>`:''}</td><td>${h(c?c.name:'—')}</td><td class="mono small">${h(i.sku||'—')}</td><td class="num mono">${money(i.price,b)}</td><td class="num mono">${money(i.cost,b)}</td><td class="num">${m}%</td><td class="num">${i.track?(i.stock<=5?`<span class="pill ${i.stock<=0?'locked':'due'}">${i.stock}</span>`:i.stock):'<span class="muted">Not tracked</span>'}</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">No items in this category yet.</td></tr>'}
   </tbody></table></div></div></div>`;
 }
@@ -1194,7 +1218,7 @@ function pushLine(it,mods){const base=UI.varPrice&&UI.varPrice.id===it.id?UI.var
 function ownerEmployees(b){
   const onClock=new Set(b.clock.filter(c=>!c.out).map(c=>c.empId));
   return`<div class="page"><div class="page-head"><div><h1>Employees</h1><p class="muted">Each employee signs in to the register with their own 4-digit code. Codes must be unique within ${h(b.name)}.</p></div><div class="actions"><button class="btn" data-a="toggleCodes">${UI.showCodes?'Hide codes':'Show codes'}</button><button class="btn primary" data-a="empEdit">Add employee</button></div></div>
-  <div class="card flush"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Employee</th><th>Role</th><th>Code</th><th>Can</th><th>Status</th></tr></thead><tbody>
+  <div class="card flush"><div class="tbl-wrap"><table class="tbl t-emp"><thead><tr><th>Employee</th><th>Role</th><th>Code</th><th>Can</th><th>Status</th></tr></thead><tbody>
   ${b.employees.map(e=>`<tr class="click" data-a="empEdit" data-id="${e.id}"><td><b>${h(e.name)}</b>${onClock.has(e.id)?'<span class="sub" style="color:var(--good)">● On the clock</span>':''}</td><td>${ROLES[e.role]}</td><td class="mono"><b>${UI.showCodes?e.pin:'••••'}</b></td>
     <td class="small">${e.role==='owner'?'Everything':PERMS.filter(([k])=>e.perms[k]).map(([,l])=>l).join(', ')||'<span class="muted">Sell only</span>'}</td><td>${e.active?'<span class="pill active">Active</span>':'<span class="pill neutral">Inactive</span>'}</td></tr>`).join('')}
   </tbody></table></div></div>
@@ -1431,7 +1455,9 @@ const A={
   authMode(t){UI.authMode=t.dataset.m;UI.authNotice='';render()},
   async signOut(t){const n=OUTBOX.length;if(n&&!armed(t,`${n} change${n>1?'s':''} not sent yet. Tap again to sign out anyway`))return;
     try{await sb.auth.signOut()}catch(e){}OUTBOX=[];lsSet(OUTBOX_KEY,[]);SESSION=null;resetLocal();UI.authMode='in';UI.authNotice='';render()},
-  otab(t){UI.ownerTab=t.dataset.t;render();const m=document.getElementById('main');if(m)m.scrollTop=0},
+  navOpen(){UI.navOpen=true;render()},
+  navClose(){UI.navOpen=false;render()},
+  otab(t){UI.ownerTab=t.dataset.t;UI.navOpen=false;render();const m=document.getElementById('main');if(m)m.scrollTop=0},
   range(t){UI.range=+t.dataset.r;render()},
   ownerRcpt(t){const b=biz(UI.ownerBiz),r=b.receipts.find(x=>x.id===t.dataset.id);if(r)receiptModal(b,r,'owner')},
   itemCat(t){UI.itemCat=t.dataset.id;render()},
