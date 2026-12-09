@@ -290,6 +290,10 @@ button.list-row{cursor:pointer}button.list-row:hover{background:var(--surface-2)
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* islandtill */
+.drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:26px 16px;border:2px dashed var(--line);border-radius:12px;cursor:pointer;text-align:center;background:var(--surface)}
+.drop:hover{border-color:var(--accent);background:var(--accent-soft)}
+.imp-sum{background:var(--surface-2);border-radius:10px;padding:10px 14px;font-size:.92rem}
+.imp-prev{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:10px}
 .logo{width:30px;height:30px;flex:none;border-radius:8px;object-fit:cover}
 .hero-logo{display:block;width:min(340px,80%);height:auto;margin:0 0 18px -6px}
 .auth-stack{display:flex;flex-direction:column;align-items:center;gap:18px;width:min(440px,100%)}
@@ -1053,7 +1057,7 @@ function custPickModal(b){
 
 function ownerItems(b){
   const list=b.items.filter(i=>UI.itemCat==='all'||i.catId===UI.itemCat);
-  return`<div class="page"><div class="page-head"><div><h1>Items</h1><p class="muted">${b.items.length} items in ${b.categories.length} categories. Tile colours show on the register.</p></div><div class="actions"><button class="btn" data-a="catManage">Categories</button><button class="btn primary" data-a="itemEdit">Add item</button></div></div>
+  return`<div class="page"><div class="page-head"><div><h1>Items</h1><p class="muted">${b.items.length} items in ${b.categories.length} categories. Tile colours show on the register.</p></div><div class="actions"><button class="btn" data-a="importAsk">Import from CSV</button><button class="btn" data-a="catManage">Categories</button><button class="btn primary" data-a="itemEdit">Add item</button></div></div>
   <div class="chips"><button class="chip ${UI.itemCat==='all'?'on':''}" data-a="itemCat" data-id="all">All</button>${b.categories.map(c=>`<button class="chip ${UI.itemCat===c.id?'on':''}" data-a="itemCat" data-id="${c.id}">${h(c.name)}</button>`).join('')}</div>
   <div class="card flush"><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Item</th><th>Category</th><th>Barcode</th><th class="num">Price</th><th class="num">Cost</th><th class="num">Margin</th><th class="num">In stock</th></tr></thead><tbody>
   ${list.length?list.map(i=>{const c=b.categories.find(x=>x.id===i.catId);const m=i.price?Math.round((i.price-i.cost)/i.price*100):0;return`<tr class="click" data-a="itemEdit" data-id="${i.id}"><td><span class="swatch" style="--sw:${i.color}"></span><b>${h(i.name)}</b>${i.ageCheck?' <span class="pill neutral">18+ ID</span>':''}${(i.modifierIds||[]).length?`<span class="sub">Modifiers: ${i.modifierIds.map(id=>(b.modifiers.find(m=>m.id===id)||{}).name).filter(Boolean).map(h).join(', ')}</span>`:''}</td><td>${h(c?c.name:'—')}</td><td class="mono small">${h(i.sku||'—')}</td><td class="num mono">${money(i.price,b)}</td><td class="num mono">${money(i.cost,b)}</td><td class="num">${m}%</td><td class="num">${i.track?(i.stock<=5?`<span class="pill ${i.stock<=0?'locked':'due'}">${i.stock}</span>`:i.stock):'<span class="muted">Not tracked</span>'}</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">No items in this category yet.</td></tr>'}
@@ -1728,6 +1732,88 @@ Object.assign(F,{
 document.addEventListener('input',e=>{const t=e.target;if(t.form&&t.form.id==='rs-form')rsPreview();if(t.form&&t.form.dataset.form==='cashout')updateCashout()});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id==='rs-form'||(t.form&&t.form.id==='rs-form'&&t.type==='checkbox'))rsPreview();
   if(t.id==='rs-logo'&&t.files&&t.files[0]){try{const b=biz(UI.ownerBiz);b.logo=await shrinkImage(t.files[0],480,240);save();render();toast('Logo saved')}catch(err){toast(errMsg(err))}}});
+
+/* ---------- import items from a CSV file (Loyverse and other POS exports) ---------- */
+function parseCSV(text){text=String(text).replace(/^﻿/,'');const first=text.split(/\r?\n/)[0]||'';
+  const delim=[',',';','\t'].map(d=>[d,first.split(d).length]).sort((a,c)=>c[1]-a[1])[0][0];
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const c=text[i];
+    if(q){if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c==='"')q=true;
+    else if(c===delim){row.push(f);f=''}
+    else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(f);f='';if(row.some(x=>x.trim()!==''))rows.push(row);row=[]}
+    else f+=c}
+  row.push(f);if(row.some(x=>x.trim()!==''))rows.push(row);return{rows,delim}}
+const IMP_FIELDS=[['name','Item name'],['category','Category'],['price','Price'],['cost','Cost'],['barcode','Barcode'],['sku','SKU / item code'],['stock','In stock'],['track','Track stock (Y/N)'],['variant','Variant (size, flavour…)']];
+function guessCol(headers,field){const H=headers.map(x=>String(x).toLowerCase().trim());
+  const find=(...tests)=>{for(const t of tests){const i=H.findIndex(hh=>t instanceof RegExp?t.test(hh):hh===t);if(i>=0)return i}return -1};
+  switch(field){
+    case'name':return find('name','item name','item','product','product name','title','description',/^name\b/,/item name|product name/);
+    case'category':return find('category','category name','department','group',/categor|department/);
+    case'price':return find('price','default price','retail price','selling price','sale price','unit price',/^price\b/,/^(retail|selling|sale|unit) price/);
+    case'cost':return find('cost','unit cost','cost price','purchase cost',/^cost\b/,/cost/);
+    case'barcode':return find('barcode','upc','ean',/barcode|^upc|^ean/);
+    case'sku':return find('sku','item code','code','product code',/^sku\b/);
+    case'stock':return find('in stock','stock','quantity','qty','on hand','stock on hand',/^in stock/,/stock on hand|on hand|^quantity/);
+    case'track':return find('track stock','track inventory',/^track/);
+    case'variant':return find('option 1 value','variant','variant name','size',/option 1 value/)}
+  return -1}
+function impNum(s,euro){s=String(s||'').trim();if(!s)return 0;if(euro&&/^-?\d+,\d{1,2}$/.test(s))s=s.replace(',','.');const x=parseFloat(s.replace(/[^0-9.\-]/g,''));return isFinite(x)?r2(x):0}
+function buildImport(imp){const hdr=imp.rows[0],data=imp.rows.slice(1,5001),m=imp.map,euro=imp.delim===';';
+  const get=(r,k)=>m[k]>=0?String(r[m[k]]??'').trim():'';const hIdx=hdr.findIndex(x=>/^handle$/i.test(String(x).trim()));
+  let lastHandle='',lastName='',lastCat='';const items=[],skipped=[];
+  data.forEach((r,n)=>{let name=get(r,'name'),cat=get(r,'category');const hd=hIdx>=0?String(r[hIdx]||'').trim():'';
+    if(!name&&hd&&hd===lastHandle){name=lastName;cat=cat||lastCat}
+    if(name){lastName=name;lastCat=cat;lastHandle=hd}
+    const v=get(r,'variant'),full=(v&&name?`${name} - ${v}`:name).slice(0,120);
+    if(!full){skipped.push(n+2);return}
+    const st=get(r,'stock');
+    items.push({name:full,category:cat.slice(0,60),price:impNum(get(r,'price'),euro),cost:impNum(get(r,'cost'),euro),sku:(get(r,'barcode')||get(r,'sku')).slice(0,60),
+      stock:st===''?null:impNum(st,euro),track:m.track>=0&&get(r,'track')!==''?/^(y|yes|true|1)$/i.test(get(r,'track')):(st!==''?true:null)})});
+  return{items,skipped,total:data.length,cut:imp.rows.length-1>5000}}
+const IMP_ALCOHOL=/beer|wine|spirit|liquor|liqueur|rum\b|vodka|\bgin\b|whisk|bourbon|scotch|tequila|mezcal|brandy|cognac|champagne|prosecco|cider|seltzer|lager|\bale\b|stout|ipa\b|kalik|sands|guinness|heineken|alcohol|cocktail|punch/i;
+function impMatch(b,it){return(it.sku&&b.items.find(i=>i.sku===it.sku))||b.items.find(i=>i.name.toLowerCase()===it.name.toLowerCase())}
+function importModal(){
+  openModal(`${modalHead('Import items from a CSV file','Works with an item export from Loyverse and most other POS systems or spreadsheets.')}
+  <label class="drop" for="imp-file"><b>Choose a CSV file</b><span class="muted small">You’ll check the columns before anything is imported.</span></label><input type="file" id="imp-file" accept=".csv,.txt,text/csv" hidden>
+  <details><summary class="small"><b>Making your own file?</b> Use these column headings</summary><pre class="code" style="margin-top:8px">Name,Category,Price,Cost,Barcode,In stock
+Kalik 6-pack,Beer,15.00,8.50,8901234567890,40
+Gold Rum 750ml,Spirits,18.50,10.00,,24</pre>
+  <p class="small muted" style="margin-top:6px">Only the name is required. Leave In stock empty for items you don’t count.</p></details>
+  <p class="small muted">In Loyverse, export from Back office → Items → Export. Variants come in as separate items, for example “T-shirt - Large”.</p>`)}
+function importMapModal(){const imp=UI.imp,b=biz(UI.ownerBiz),hdr=imp.rows[0],plan=buildImport(imp);
+  let add=0,ex=0;const seen=new Set();for(const it of plan.items){const k=(it.sku||'')+'|'+it.name.toLowerCase();if(impMatch(b,it)||seen.has(it.name.toLowerCase()))ex++;else add++;seen.add(it.name.toLowerCase())}
+  const sel=(k,l)=>`<label class="field"><span>${l}</span><select class="input" name="m_${k}" id="imp-${k}"><option value="-1">Not in file</option>${hdr.map((x,i)=>`<option value="${i}" ${imp.map[k]===i?'selected':''}>${h(x||'Column '+(i+1))}</option>`).join('')}</select></label>`;
+  openModal(`${modalHead('Check the columns',`${h(imp.fileName)} · ${plan.total} row${plan.total===1?'':'s'}`)}<form data-form="importRun" id="imp-form" class="form-grid" novalidate>
+    ${IMP_FIELDS.map(([k,l])=>sel(k,l)).join('')}
+    <label class="check span2"><input type="checkbox" name="update" id="imp-update" ${imp.update!==false?'checked':''}><span>Update items that are already here (matched by barcode, then name): price, cost, category and stock</span></label>
+    ${b.type==='liquor'?`<label class="check span2"><input type="checkbox" name="age" id="imp-age" ${imp.age!==false?'checked':''}><span>Ask for ID (18+) on new alcohol items (beer, wine, spirits…)</span></label>`:''}
+    <div class="span2 imp-sum">${imp.map.name<0?'<p class="form-err">Choose which column has the item name.</p>':`<b>${add} new item${add===1?'':'s'}</b> · ${ex} already here${plan.skipped.length?` · ${plan.skipped.length} row${plan.skipped.length===1?'':'s'} without a name skipped`:''}${plan.cut?' · only the first 5,000 rows are imported':''}`}</div>
+    ${plan.items.length?`<div class="span2 tbl-wrap imp-prev"><table class="tbl"><thead><tr><th>Item</th><th>Category</th><th class="num">Price</th><th class="num">Cost</th><th>Barcode</th><th class="num">Stock</th></tr></thead><tbody>
+      ${plan.items.slice(0,8).map(it=>`<tr><td>${h(it.name)}${impMatch(b,it)?' <span class="pill neutral">Update</span>':''}</td><td>${h(it.category||'Imported')}</td><td class="num mono">${money(it.price,b)}</td><td class="num mono">${money(it.cost,b)}</td><td class="mono small">${h(it.sku||'—')}</td><td class="num">${it.stock==null?'<span class="muted">—</span>':it.stock}</td></tr>`).join('')}</tbody></table></div>${plan.items.length>8?`<p class="span2 small muted">Showing 8 of ${plan.items.length}.</p>`:''}`:''}
+    <p class="form-err span2"></p>
+    <div class="modal-actions span2"><button type="button" class="btn" data-a="importAsk">Choose another file</button><span class="grow"></span><button class="btn primary" ${imp.map.name<0||!plan.items.length?'disabled':''}>Import ${plan.items.length} item${plan.items.length===1?'':'s'}</button></div></form>`,'wide')}
+function applyImport(b,plan,opts){const cats={};b.categories.forEach(c=>cats[c.name.toLowerCase()]=c);let added=0,updated=0,kept=0;const counters=[];
+  const getCat=nm=>{nm=nm||'Imported';const k=nm.toLowerCase();if(!cats[k]){const c={id:uid(),name:nm,color:TILE[b.categories.length%TILE.length]};b.categories.push(c);cats[k]=c}return cats[k]};
+  for(const it of plan.items){const ex=impMatch(b,it);
+    if(ex){if(!opts.update){kept++;continue}const c=it.category?getCat(it.category):null;
+      Object.assign(ex,{price:it.price},it.cost?{cost:it.cost}:{},c?{catId:c.id,color:c.color}:{},it.sku?{sku:it.sku}:{},it.track!=null?{track:it.track}:{});
+      if(it.stock!=null&&it.stock!==ex.stock){ex.stock=it.stock;counters.push(ex)}updated++}
+    else{const c=getCat(it.category);const n={id:uid(),name:it.name,catId:c.id,price:it.price,cost:it.cost,sku:it.sku,track:it.track!=null?it.track:it.stock!=null,stock:it.stock||0,
+        ageCheck:!!opts.age&&IMP_ALCOHOL.test(c.name+' '+it.name)&&!/mixer|soda|water|juice|non.?alcoholic|alcohol.?free/i.test(c.name+' '+it.name),color:c.color,modifierIds:[]};
+      b.items.push(n);if(n.stock)counters.push(n);added++}}
+  save();counters.forEach(i=>counterSet(b,'item',i.id,i.stock));flush();return{added,updated,kept}}
+Object.assign(A,{importAsk(){importModal()}});
+Object.assign(F,{importRun(f,d){const b=biz(UI.ownerBiz),imp=UI.imp;if(!imp)return;const plan=buildImport(imp);if(imp.map.name<0||!plan.items.length)return formErr(f,'Choose which column has the item name.');
+  const r=applyImport(b,plan,{update:d.get('update')==='on',age:d.get('age')==='on'});UI.imp=null;UI.itemCat='all';closeModal();render();
+  toast(`Imported: ${r.added} new, ${r.updated} updated${r.kept?`, ${r.kept} left as they were`:''}`)}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='imp-file'&&t.files&&t.files[0]){const file=t.files[0];if(file.size>8e6)return toast('That file is too big. Split it into files under 8 MB.');
+    const fr=new FileReader();fr.onload=()=>{const p=parseCSV(fr.result);if(p.rows.length<2)return toast('That file has no item rows. Check it’s a CSV export.');
+      const map={};IMP_FIELDS.forEach(([k])=>map[k]=guessCol(p.rows[0],k));
+      if(map.sku===map.barcode)map.sku=-1;
+      UI.imp={rows:p.rows,delim:p.delim,map,fileName:file.name};importMapModal()};fr.onerror=()=>toast('Couldn’t read that file.');fr.readAsText(file)}
+  else if(t.form&&t.form.id==='imp-form'){const fd=new FormData(t.form);IMP_FIELDS.forEach(([k])=>UI.imp.map[k]=+fd.get('m_'+k));UI.imp.update=fd.get('update')==='on';UI.imp.age=fd.get('age')==='on';importMapModal()}});
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const fn=A[t.dataset.a];if(fn){e.preventDefault();fn(t,e)}});
