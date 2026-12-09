@@ -1,0 +1,9 @@
+# The website is the www folder as-is; there is no build step.
+[build]
+  publish = "www"
+  command = "echo 'No build needed'"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -1,0 +1,12 @@
+{
+  "name": "IslandTill POS",
+  "short_name": "IslandTill",
+  "start_url": "./#pos",
+  "display": "standalone",
+  "background_color": "#061633",
+  "theme_color": "#061633",
+  "icons": [
+    { "src": "img/mark-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/mark-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
