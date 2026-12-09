@@ -1,3 +1,8 @@
 node_modules/
 android/
 .netlify
+
+# never commit a decrypted signing key
+*.keystore
+*.jks
+!android-signing/*.enc

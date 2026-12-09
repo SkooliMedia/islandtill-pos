@@ -697,7 +697,7 @@ async function loadAdmin(){if(!IS_ADMIN)return;
   if(!p.error)setPayments(null,p.data);
   if(!s.error){STATS={};s.data.forEach(x=>STATS[x.business_id]={net30:Number(x.net30),receipts30:x.receipts30,customers:x.customers,employees:x.employees,items:x.items})}}
 function accessible(){return S.businesses.filter(b=>ACCESS.includes(b.id)).sort((a,c)=>a.name.localeCompare(c.name))}
-function resetLocal(){unsubscribeAll();S.businesses=[];S.platform.payments=[];SNAP={};ACCESS=[];MYROLE={};UI.logins=null;UI.navOpen=false;STATS={};IS_ADMIN=false;
+function resetLocal(){unsubscribeAll();S.businesses=[];S.platform.payments=[];SNAP={};ACCESS=[];MYROLE={};UI.logins=null;UI.regs=null;UI.navOpen=false;STATS={};IS_ADMIN=false;
   Object.assign(UI,{posBiz:null,emp:null,pin:'',pinErr:'',ticket:newTicket(),ownerBiz:null,ownerTab:'dashboard',adminTab:'businesses'});
   lsSet(DEVICE_KEY,null);lsSet(ACCESS_KEY,null);
   try{Object.keys(localStorage).filter(k=>k.startsWith(CACHE_KEY)).forEach(k=>localStorage.removeItem(k))}catch(e){}}
@@ -1227,13 +1227,13 @@ function pushLine(it,mods){const base=UI.varPrice&&UI.varPrice.id===it.id?UI.var
 
 function ownerEmployees(b){
   const onClock=new Set(b.clock.filter(c=>!c.out).map(c=>c.empId));
-  return`<div class="page"><div class="page-head"><div><h1>Employees</h1><p class="muted">Each employee signs in to the register with their own 4-digit code. Codes must be unique within ${h(b.name)}.</p></div><div class="actions">${isOwnerOf(b)||MYROLE[b.id]==='manager'?'<button class="btn" data-a="regCode">Register code</button>':''}<button class="btn" data-a="toggleCodes">${UI.showCodes?'Hide codes':'Show codes'}</button><button class="btn primary" data-a="empEdit">Add employee</button></div></div>
+  return`<div class="page"><div class="page-head"><div><h1>Employees</h1><p class="muted">Each employee signs in to the register with their own 4-digit code. Codes must be unique within ${h(b.name)}.</p></div><div class="actions"><button class="btn" data-a="toggleCodes">${UI.showCodes?'Hide codes':'Show codes'}</button><button class="btn primary" data-a="empEdit">Add employee</button></div></div>
   <div class="card flush"><div class="tbl-wrap"><table class="tbl t-emp"><thead><tr><th>Employee</th><th>Role</th><th>Code</th><th>Can</th><th>Status</th></tr></thead><tbody>
   ${b.employees.map(e=>`<tr class="click" data-a="empEdit" data-id="${e.id}"><td><b>${h(e.name)}</b>${onClock.has(e.id)?'<span class="sub" style="color:var(--good)">● On the clock</span>':''}</td><td>${ROLES[e.role]}</td><td class="mono"><b>${UI.showCodes?e.pin:'••••'}</b></td>
     <td class="small">${e.role==='owner'?'Everything':PERMS.filter(([k])=>e.perms[k]).map(([,l])=>l).join(', ')||'<span class="muted">Sell only</span>'}</td><td>${e.active?'<span class="pill active">Active</span>':'<span class="pill neutral">Inactive</span>'}</td></tr>`).join('')}
   </tbody></table></div></div>
   <p class="small muted">Cashiers without a permission can still do the action if a manager or owner enters their code on the register to approve it.</p>
-  ${isOwnerOf(b)?loginsCard(b):''}</div>`;
+  ${isOwnerOf(b)||MYROLE[b.id]==='manager'?registersCard(b):''}${isOwnerOf(b)?loginsCard(b):''}</div>`;
 }
 function genPin(b,exclude){let p;const used=new Set(b.employees.filter(e=>e.active&&e.id!==exclude).map(e=>e.pin));do{p=String(1000+Math.floor(Math.random()*9000))}while(used.has(p)||/^(\d)\1{3}$/.test(p)||'0123456789'.includes(p)||'9876543210'.includes(p));return p}
 function empModal(b,id){
@@ -1468,7 +1468,7 @@ const A={
     try{await sb.auth.signOut()}catch(e){}OUTBOX=[];lsSet(OUTBOX_KEY,[]);SESSION=null;resetLocal();UI.authMode='in';UI.authNotice='';render()},
   navOpen(){UI.navOpen=true;render()},
   navClose(){UI.navOpen=false;render()},
-  otab(t){UI.ownerTab=t.dataset.t;UI.navOpen=false;if(UI.ownerTab==='employees')UI.logins=null;render();const m=document.getElementById('main');if(m)m.scrollTop=0},
+  otab(t){UI.ownerTab=t.dataset.t;UI.navOpen=false;if(UI.ownerTab==='employees'){UI.logins=null;UI.regs=null}render();const m=document.getElementById('main');if(m)m.scrollTop=0},
   range(t){UI.range=+t.dataset.r;render()},
   ownerRcpt(t){const b=biz(UI.ownerBiz),r=b.receipts.find(x=>x.id===t.dataset.id);if(r)receiptModal(b,r,'owner')},
   itemCat(t){UI.itemCat=t.dataset.id;render()},
@@ -2203,6 +2203,14 @@ function varPriceModal(b,it){openModal(`${modalHead(h(it.name),'Enter the price 
   <label class="field"><span>Price (${h(b.currency)})</span><input class="input big mono" name="price" id="vp-price" type="number" step="0.01" min="0" inputmode="decimal" autofocus></label><p class="form-err"></p><button class="btn primary block xl">Add to ticket</button></form>`,'sm')}
 Object.assign(F,{varPrice(f,d){const b=biz(UI.posBiz),it=itemById(b,d.get('id')),p=r2(parseFloat(d.get('price')));if(!it)return closeModal();if(!(p>=0)||d.get('price')==='')return formErr(f,'Enter a price.');
   UI.varPrice={id:it.id,price:p};closeModal();const sets=itemSets(b,it);if(sets.length)return modModal(b,Object.assign({},it,{price:p}),sets);pushLine(it,[])}});
+/* ---------- registers list ---------- */
+function registersCard(b){const R=UI.regs&&UI.regs[b.id];if(!UI.regs||!(b.id in UI.regs))loadRegs(b);const own=isOwnerOf(b);
+  const rows=R&&R.length?R.map(r=>`<tr><td><b>Register ${r.no}</b>${r.device_id===DEVID?'<span class="sub">This device</span>':''}</td><td class="small muted">Last opened ${fmtDate(localYmd(r.last_seen))}</td><td class="num">${own?`<button class="btn sm ghost" data-a="regDel" data-no="${r.no}">Remove</button>`:''}</td></tr>`).join(''):`<tr><td colspan="3" class="empty">${R===null?'Couldn’t load registers. Check your connection.':R===undefined?'Loading…':'No registers yet. Make a register code to set one up.'}</td></tr>`;
+  return`<div class="card flush" style="margin-top:22px"><div class="card-head"><div><h3>Registers</h3><p class="small muted" style="margin-top:4px">Each phone or tablet keeps its own number, even after an app update. If a device shows up twice (for example after deleting and reinstalling the app), remove the old one and its number is reused.</p></div><button class="btn" data-a="regCode">Register code</button></div>
+  <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Register</th><th>Activity</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`}
+async function loadRegs(b){UI.regs=UI.regs||{};UI.regs[b.id]=undefined;const{data,error}=await sb.from('registers').select('no,device_id,last_seen').eq('business_id',b.id).order('no');UI.regs[b.id]=error?null:data;if(UI.ownerTab==='employees')render()}
+Object.assign(A,{regDel(t){const n=t.dataset.no;openModal(`${modalHead('Remove Register '+h(n)+'?','That device stops being Register '+h(n)+'. If it was set up with a register code it’s signed out; you’d need a new code to use it again. Its sales stay in your reports.')}<div class="modal-actions"><span class="grow"></span><button class="btn" data-a="closeModal">Cancel</button><button class="btn danger" data-a="regDelYes" data-no="${h(n)}">Remove register</button></div>`,'sm')},
+  async regDelYes(t){const b=biz(UI.ownerBiz);t.disabled=true;const{error}=await sb.rpc('remove_register',{p_business:b.id,p_no:+t.dataset.no});closeModal();if(error)return toast(errMsg(error));toast('Register removed.');UI.logins=null;loadRegs(b)}});
 /* ---------- register codes ---------- */
 Object.assign(A,{async regCode(t){const b=biz(UI.ownerBiz);if(t.disabled)return;t.disabled=true;const{data,error}=await sb.rpc('create_register_code',{p_business:b.id});t.disabled=false;
   if(error)return toast(errMsg(error));
@@ -2221,9 +2229,9 @@ Object.assign(F,{async pairCode(f,d){const code=String(d.get('code')||'').toUppe
   if(!e2){linkDevice(j.business,no);Object.assign(UI,{posBiz:j.business,emp:null,pin:'',pinErr:'',ticket:newTicket(),cat:'all',q:''})}
   render();flush();toast('Register ready. Staff can sign in with their codes.')}});
 /* ---------- back office logins for staff ---------- */
-function loginsCard(b){const L=UI.logins?UI.logins[b.id]:undefined;if(!UI.logins||!(b.id in UI.logins))loadLogins(b);
+function loginsCard(b){const L0=UI.logins?UI.logins[b.id]:undefined,L=L0&&L0.filter(u=>u.role!=='register');if(!UI.logins||!(b.id in UI.logins))loadLogins(b);
   const rows=L&&L.length?L.map(u=>`<tr><td><b>${h(u.role==='register'&&u.register_no?'Register '+u.register_no:(u.name||u.email))}</b>${u.role==='register'&&u.register_no?`<span class="sub">${h(u.name||'')}</span>`:''}${u.name&&u.role!=='register'?`<span class="sub">${h(u.email)}</span>`:''}</td><td>${u.role==='owner'?'<span class="pill active">Owner</span>':u.role==='register'?'<span class="pill neutral">Register</span>':'<span class="pill neutral">Staff</span>'}</td><td class="small muted">${u.last_sign_in?'Last signed in '+fmtDate(localYmd(u.last_sign_in)):'Never signed in'}</td><td class="num">${u.role==='owner'?'':`${u.role==='register'?'':`<button class="btn sm" data-a="loginPw" data-id="${u.user_id}" data-e="${h(u.email)}">New password</button> `}<button class="btn sm ghost" data-a="loginDel" data-id="${u.user_id}" data-e="${h(u.role==='register'?(u.register_no?'Register '+u.register_no:(u.name||'This register')):u.email)}">Remove</button>`}</td></tr>`).join(''):`<tr><td colspan="4" class="empty">${L===null?'Couldn’t load logins. Check your connection.':L===undefined?'Loading…':'No staff logins yet.'}</td></tr>`;
-  return`<div class="card flush" style="margin-top:22px"><div class="card-head"><div><h3>Logins and registers</h3><p class="small muted" style="margin-top:4px">Staff with a login can sign in to this back office and make register codes. They can’t see Subscription, Connections, Receipt setup or Settings. Each register set up with a code is listed here too; remove one to cut it off.</p></div><button class="btn primary" data-a="loginAdd">Add login</button></div>
+  return`<div class="card flush" style="margin-top:22px"><div class="card-head"><div><h3>Back office logins</h3><p class="small muted" style="margin-top:4px">Staff with a login can sign in to this back office and make register codes. They can’t see Subscription, Connections, Receipt setup or Settings.</p></div><button class="btn primary" data-a="loginAdd">Add login</button></div>
   <div class="tbl-wrap"><table class="tbl t-logins"><thead><tr><th>Person</th><th>Access</th><th>Activity</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`}
 async function loadLogins(b){UI.logins=UI.logins||{};UI.logins[b.id]=undefined;if(UI.loginsBusy)return;UI.loginsBusy=true;
   const{data,error}=await sb.rpc('list_logins',{p_business:b.id});UI.loginsBusy=false;UI.logins[b.id]=error?null:data;if(UI.ownerTab==='employees')render()}
@@ -2299,8 +2307,8 @@ async function boot(){
   await loadPlatform();
   if(SESSION)await afterSignIn();
   if(UI.posBiz&&!ACCESS.includes(UI.posBiz)&&SESSION&&SYNC.online){lsSet(DEVICE_KEY,null);UI.posBiz=null}
-  // Registers linked before numbers were tied to the device: get this device's lasting number once
-  const d0=lsGet(DEVICE_KEY);if(d0&&!d0.v2&&SESSION&&SYNC.online&&ACCESS.includes(d0.bizId)){try{const{data:no,error}=await sb.rpc('register_device',{p_business:d0.bizId,p_device:DEVID});if(!error&&no){if(!biz(d0.bizId)._loaded)await loadBusiness(d0.bizId).catch(()=>{});linkDevice(d0.bizId,no)}}catch(e){}}
+  // Check in this register's number each time it opens (same device = same number; if the owner removed it, it gets the lowest free one)
+  const d0=lsGet(DEVICE_KEY);if(d0&&SESSION&&SYNC.online&&ACCESS.includes(d0.bizId)){try{const{data:no,error}=await sb.rpc('register_device',{p_business:d0.bizId,p_device:DEVID});if(!error&&no&&(no!==d0.no||!d0.v2)){if(!biz(d0.bizId)._loaded)await loadBusiness(d0.bizId).catch(()=>{});linkDevice(d0.bizId,no)}}catch(e){}}
   render();flush();welcomeModal();
 }
 boot();

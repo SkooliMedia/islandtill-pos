@@ -44,12 +44,24 @@ jobs:
       - name: Add the IslandTill icon and splash screen
         run: python tools/brand_android.py
 
+      - name: Use IslandTill's permanent signing key (so updates install over the old app)
+        env:
+          PASSPHRASE: ${{ secrets.ANDROID_SIGNING_PASSPHRASE }}
+        run: |
+          if [ -z "$PASSPHRASE" ]; then
+            echo "::error::The ANDROID_SIGNING_PASSPHRASE secret is missing. Add it in GitHub: Settings > Secrets and variables > Actions. Without it the APK would get a random key and couldn't update the installed app."
+            exit 1
+          fi
+          mkdir -p ~/.android
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in android-signing/islandtill-signing.keystore.enc -out ~/.android/debug.keystore -pass env:PASSPHRASE
+
       - name: Build the APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../IslandTill-POS.apk
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs ../IslandTill-POS.apk | grep -i "SHA-256" | head -1
 
       - name: Keep the APK as a build file
         uses: actions/upload-artifact@v4
