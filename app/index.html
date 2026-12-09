@@ -458,7 +458,7 @@ label.list-row{cursor:pointer}
   .side-links .btn{justify-content:flex-start;text-align:left}
   .nav-scrim{display:block;position:fixed;inset:0;z-index:55;background:rgba(6,22,51,.45);opacity:0;pointer-events:none;transition:opacity .2s}
   .nav-scrim.open{opacity:1;pointer-events:auto}
-  .t-rcpt :is(th,td):nth-child(3),.t-rcpt :is(th,td):nth-child(4),.t-cust :is(th,td):nth-child(2),.t-cust :is(th,td):nth-child(5),.t-cust :is(th,td):nth-child(6),.t-items :is(th,td):nth-child(2),.t-items :is(th,td):nth-child(3),.t-items :is(th,td):nth-child(5),.t-items :is(th,td):nth-child(6),.t-emp :is(th,td):nth-child(4){display:none}
+  .t-logins :is(th,td):nth-child(3),.t-rcpt :is(th,td):nth-child(3),.t-rcpt :is(th,td):nth-child(4),.t-cust :is(th,td):nth-child(2),.t-cust :is(th,td):nth-child(5),.t-cust :is(th,td):nth-child(6),.t-items :is(th,td):nth-child(2),.t-items :is(th,td):nth-child(3),.t-items :is(th,td):nth-child(5),.t-items :is(th,td):nth-child(6),.t-emp :is(th,td):nth-child(4){display:none}
   .main{padding:18px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
   .who span:last-child{display:none}
 }
@@ -544,7 +544,7 @@ const COUNTER={item:'stock',customer:'points'};
 const BIZ_MAP={complimentary:'complimentary',logo:'logo',receipt:'receipt',name:'name',type:'type',planId:'plan_id',paidThrough:'paid_through',trial:'trial',suspended:'suspended',ownerName:'owner_name',email:'owner_email',phone:'phone',address:'address',taxRate:'tax_rate',taxIncluded:'tax_included',currency:'currency',receiptFooter:'receipt_footer',loyaltyPct:'loyalty_pct',createdAt:'created_at'};
 const OWNER_EDIT=['logo','receipt','name','phone','address','taxRate','taxIncluded','currency','receiptFooter','loyaltyPct'];
 const DEVICE_KEY='tally.device.v1',OUTBOX_KEY='tally.outbox.v1',CACHE_KEY='tally.cache.v1.',ACCESS_KEY='tally.access.v1',PLATFORM_KEY='tally.platform.v1';
-let SESSION=null,IS_ADMIN=false,ACCESS=[],STATS={},SNAP={},OUTBOX=[],CHANNELS={},LOADING={},WELCOME=null;
+let SESSION=null,IS_ADMIN=false,ACCESS=[],MYROLE={},STATS={},SNAP={},OUTBOX=[],CHANNELS={},LOADING={},WELCOME=null;
 const SYNC={online:navigator.onLine!==false,busy:false};
 function lsGet(k){try{const s=localStorage.getItem(k);return s?JSON.parse(s):null}catch(e){return null}}
 function lsSet(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -675,18 +675,19 @@ async function afterSignIn(){
       await sb.auth.updateUser({data:{pending_business:null}});
       ({data:rows}=await sb.from('businesses').select('*').order('name'))}
     S.businesses=S.businesses.filter(b=>rows.some(r=>r.id===b.id));rows.forEach(upsertBizRow);
-    ACCESS=rows.map(r=>r.id);lsSet(ACCESS_KEY,{user:SESSION.user.id,admin:IS_ADMIN,rows});
+    const{data:mine}=await sb.from('business_members').select('business_id,role').eq('user_id',SESSION.user.id);MYROLE={};(mine||[]).forEach(m=>MYROLE[m.business_id]=m.role);
+    ACCESS=rows.map(r=>r.id);lsSet(ACCESS_KEY,{user:SESSION.user.id,admin:IS_ADMIN,rows,roles:MYROLE});
     if(IS_ADMIN)await loadAdmin();
   }catch(e){
     const c=lsGet(ACCESS_KEY);
-    if(isNetErr(e)&&c&&c.user===SESSION.user.id){SYNC.online=false;IS_ADMIN=c.admin;c.rows.forEach(upsertBizRow);ACCESS=c.rows.map(r=>r.id)}
+    if(isNetErr(e)&&c&&c.user===SESSION.user.id){SYNC.online=false;IS_ADMIN=c.admin;MYROLE=c.roles||{};c.rows.forEach(upsertBizRow);ACCESS=c.rows.map(r=>r.id)}
     else toast(errMsg(e))}}
 async function loadAdmin(){if(!IS_ADMIN)return;
   const[p,s]=await Promise.all([sb.from('payments').select('*').order('paid_on',{ascending:false}),sb.rpc('admin_stats')]);
   if(!p.error)setPayments(null,p.data);
   if(!s.error){STATS={};s.data.forEach(x=>STATS[x.business_id]={net30:Number(x.net30),receipts30:x.receipts30,customers:x.customers,employees:x.employees,items:x.items})}}
 function accessible(){return S.businesses.filter(b=>ACCESS.includes(b.id)).sort((a,c)=>a.name.localeCompare(c.name))}
-function resetLocal(){unsubscribeAll();S.businesses=[];S.platform.payments=[];SNAP={};ACCESS=[];STATS={};IS_ADMIN=false;
+function resetLocal(){unsubscribeAll();S.businesses=[];S.platform.payments=[];SNAP={};ACCESS=[];MYROLE={};STATS={};IS_ADMIN=false;
   Object.assign(UI,{posBiz:null,emp:null,pin:'',pinErr:'',ticket:newTicket(),ownerBiz:null,ownerTab:'dashboard',adminTab:'businesses'});
   lsSet(DEVICE_KEY,null);lsSet(ACCESS_KEY,null);
   try{Object.keys(localStorage).filter(k=>k.startsWith(CACHE_KEY)).forEach(k=>localStorage.removeItem(k))}catch(e){}}
@@ -1029,6 +1030,8 @@ function lockScreen(b,ctx){
   </div></div>`;
 }
 /* ---------- OWNER ---------- */
+function isOwnerOf(b){return IS_ADMIN||!b||(MYROLE[b.id]||'owner')==='owner'}
+const OWNER_ONLY=['receiptsetup','connections','subscription','settings'];
 function viewOwner(){
   if(!sb)return noCloud();
   if(!SESSION)return authView('owner');
@@ -1039,6 +1042,7 @@ function viewOwner(){
   const st=subStatus(b);
   if(st.locked&&!IS_ADMIN)return lockScreen(b,'owner');
   const tabs=[['dashboard','Dashboard'],['receipts','Receipts'],['customers','Customers',(b.customers||[]).length],['items','Items',b.items.length],['modifiers','Modifiers',(b.modifiers||[]).length],['employees','Employees',b.employees.filter(e=>e.active).length],['clock','Time clock'],['cashouts','Shifts'],['receiptsetup','Receipt setup'],['connections','Connections'],['subscription','Subscription'],['settings','Settings']];
+  if(!isOwnerOf(b)){for(let k=tabs.length-1;k>=0;k--)if(OWNER_ONLY.includes(tabs[k][0]))tabs.splice(k,1);if(OWNER_ONLY.includes(UI.ownerTab))UI.ownerTab='dashboard'}
   let banner='';
   if(st.key==='grace')banner=`<div class="banner warn gut"><b>Payment overdue.</b> Your ${h(plan(b.planId).name)} plan was due ${fmtDate(b.paidThrough)}. Access pauses on ${fmtDate(addDays(b.paidThrough,S.platform.graceDays+1))}. <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
   else if(st.key==='due')banner=`<div class="banner warn gut">Your next monthly payment of <b class="mono">${money(plan(b.planId).price,b)}</b> is due ${rel(st.left)} (${fmtDate(b.paidThrough)}). <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
@@ -1212,7 +1216,8 @@ function ownerEmployees(b){
   ${b.employees.map(e=>`<tr class="click" data-a="empEdit" data-id="${e.id}"><td><b>${h(e.name)}</b>${onClock.has(e.id)?'<span class="sub" style="color:var(--good)">● On the clock</span>':''}</td><td>${ROLES[e.role]}</td><td class="mono"><b>${UI.showCodes?e.pin:'••••'}</b></td>
     <td class="small">${e.role==='owner'?'Everything':PERMS.filter(([k])=>e.perms[k]).map(([,l])=>l).join(', ')||'<span class="muted">Sell only</span>'}</td><td>${e.active?'<span class="pill active">Active</span>':'<span class="pill neutral">Inactive</span>'}</td></tr>`).join('')}
   </tbody></table></div></div>
-  <p class="small muted">Cashiers without a permission can still do the action if a manager or owner enters their code on the register to approve it.</p></div>`;
+  <p class="small muted">Cashiers without a permission can still do the action if a manager or owner enters their code on the register to approve it.</p>
+  ${isOwnerOf(b)?loginsCard(b):''}</div>`;
 }
 function genPin(b,exclude){let p;const used=new Set(b.employees.filter(e=>e.active&&e.id!==exclude).map(e=>e.pin));do{p=String(1000+Math.floor(Math.random()*9000))}while(used.has(p)||/^(\d)\1{3}$/.test(p)||'0123456789'.includes(p)||'9876543210'.includes(p));return p}
 function empModal(b,id){
@@ -2118,6 +2123,36 @@ function varPriceModal(b,it){openModal(`${modalHead(h(it.name),'Enter the price 
   <label class="field"><span>Price (${h(b.currency)})</span><input class="input big mono" name="price" id="vp-price" type="number" step="0.01" min="0" inputmode="decimal" autofocus></label><p class="form-err"></p><button class="btn primary block xl">Add to ticket</button></form>`,'sm')}
 Object.assign(F,{varPrice(f,d){const b=biz(UI.posBiz),it=itemById(b,d.get('id')),p=r2(parseFloat(d.get('price')));if(!it)return closeModal();if(!(p>=0)||d.get('price')==='')return formErr(f,'Enter a price.');
   UI.varPrice={id:it.id,price:p};closeModal();const sets=itemSets(b,it);if(sets.length)return modModal(b,Object.assign({},it,{price:p}),sets);pushLine(it,[])}});
+/* ---------- back office logins for staff ---------- */
+function loginsCard(b){const L=UI.logins&&UI.logins[b.id];if(L===undefined)loadLogins(b);
+  const rows=L&&L.length?L.map(u=>`<tr><td><b>${h(u.name||u.email)}</b>${u.name?`<span class="sub">${h(u.email)}</span>`:''}</td><td>${u.role==='owner'?'<span class="pill active">Owner</span>':'<span class="pill neutral">Staff</span>'}</td><td class="small muted">${u.last_sign_in?'Last signed in '+fmtDate(localYmd(u.last_sign_in)):'Never signed in'}</td><td class="num">${u.role==='owner'?'':`<button class="btn sm" data-a="loginPw" data-id="${u.user_id}" data-e="${h(u.email)}">New password</button> <button class="btn sm ghost" data-a="loginDel" data-id="${u.user_id}" data-e="${h(u.email)}">Remove</button>`}</td></tr>`).join(''):`<tr><td colspan="4" class="empty">${L===null?'Couldn’t load logins. Check your connection.':L===undefined?'Loading…':'No staff logins yet.'}</td></tr>`;
+  return`<div class="card flush" style="margin-top:22px"><div class="card-head"><div><h3>Back office logins</h3><p class="small muted" style="margin-top:4px">Staff with a login can sign in to this back office and set up registers. They can’t see Subscription, Connections, Receipt setup or Settings.</p></div><button class="btn primary" data-a="loginAdd">Add login</button></div>
+  <div class="tbl-wrap"><table class="tbl t-logins"><thead><tr><th>Person</th><th>Access</th><th>Activity</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>`}
+async function loadLogins(b){UI.logins=UI.logins||{};UI.logins[b.id]=undefined;if(UI.loginsBusy)return;UI.loginsBusy=true;
+  const{data,error}=await sb.rpc('list_logins',{p_business:b.id});UI.loginsBusy=false;UI.logins[b.id]=error?null:data;if(UI.ownerTab==='employees')render()}
+async function staffCall(body){const{data:{session}}=await sb.auth.getSession();if(!session)return{error:'Sign in again.'};
+  try{const r=await fetch(SB_URL+'/functions/v1/staff',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));return r.ok?j:{error:j.error||'Something went wrong. Try again.'}}catch(e){return{error:'No internet connection. Try again when you’re online.'}}}
+function genPw(){const c='ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789',a=new Uint32Array(10);crypto.getRandomValues(a);return[...a].map(n=>c[n%c.length]).join('')}
+const pwField=(id)=>`<label class="field"><span>Password</span><div style="display:flex;gap:8px"><input class="input mono" name="password" id="${id}" type="text" required minlength="8" autocomplete="new-password" value="${genPw()}"><button type="button" class="btn" data-a="pwNew" data-for="${id}">New</button></div><small>At least 8 characters. Give this to them; they can change it later with “Forgot your password?”.</small></label>`;
+Object.assign(A,{
+  loginAdd(){openModal(`${modalHead('Add a back office login','They sign in at '+h(WEB_URL.replace(/^https:\/\/|\/$/g,''))+' with this email and password.')}<form data-form="loginAdd" style="display:flex;flex-direction:column;gap:14px" novalidate>
+    <label class="field"><span>Name</span><input class="input" name="name" id="la-name" autocomplete="off"></label>
+    <label class="field"><span>Email</span><input class="input" name="email" id="la-email" type="email" required autocomplete="off"></label>
+    ${pwField('la-pw')}<p class="form-err"></p><button class="btn primary block">Create login</button></form>`,'sm')},
+  pwNew(t){const i=document.getElementById(t.dataset.for);if(i)i.value=genPw()},
+  loginPw(t){openModal(`${modalHead('New password',h(t.dataset.e))}<form data-form="loginPw" style="display:flex;flex-direction:column;gap:14px" novalidate><input type="hidden" name="user" value="${h(t.dataset.id)}">${pwField('lp-pw')}<p class="form-err"></p><button class="btn primary block">Save password</button></form>`,'sm')},
+  loginDel(t){openModal(`${modalHead('Remove this login?',h(t.dataset.e)+' won’t be able to sign in to this back office any more. Their register code and sales history stay.')}<div class="modal-actions"><span class="grow"></span><button class="btn" data-a="closeModal">Cancel</button><button class="btn danger" data-a="loginDelYes" data-id="${h(t.dataset.id)}">Remove login</button></div>`,'sm')},
+  async loginDelYes(t){const b=biz(UI.ownerBiz);t.disabled=true;const{error}=await sb.rpc('remove_login',{p_business:b.id,p_user:t.dataset.id});closeModal();if(error)return toast(errMsg(error));toast('Login removed.');loadLogins(b)}});
+Object.assign(F,{
+  async loginAdd(f,d){const b=biz(UI.ownerBiz),email=String(d.get('email')).trim(),password=String(d.get('password'));
+    if(!/^\S+@\S+\.\S+$/.test(email))return formErr(f,'Enter a valid email.');if(password.length<8)return formErr(f,'Use a password of at least 8 characters.');
+    const btn=f.querySelector('button.primary');btn.disabled=true;const r=await staffCall({action:'create',business:b.id,email,password,name:String(d.get('name')).trim()});
+    if(r.error){btn.disabled=false;return formErr(f,r.error)}closeModal();
+    toast(r.existed?email+' already had an IslandTill login. They can now sign in to this business with their existing password.':'Login created for '+email+'.');loadLogins(b)},
+  async loginPw(f,d){const b=biz(UI.ownerBiz),password=String(d.get('password'));if(password.length<8)return formErr(f,'Use a password of at least 8 characters.');
+    const btn=f.querySelector('button.primary');btn.disabled=true;const r=await staffCall({action:'password',business:b.id,user:d.get('user'),password});
+    if(r.error){btn.disabled=false;return formErr(f,r.error)}closeModal();toast('Password changed.')}});
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const fn=A[t.dataset.a];if(fn){e.preventDefault();fn(t,e)}});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const fn=F[f.dataset.form];if(fn)fn(f,new FormData(f))});
