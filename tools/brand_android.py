@@ -29,10 +29,10 @@ for dens, s in {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}.i
     n = round(48 * s)
     mark.resize((n, n), Image.LANCZOS).save(f'{d}/ic_launcher.png')                 # older Android: the thumbnail as-is
     m = Image.new('L', (n * 4, n * 4), 0); ImageDraw.Draw(m).ellipse((0, 0, n * 4 - 1, n * 4 - 1), fill=255)
-    rnd = Image.new('RGBA', (n, n), NAVY); tt = round(n * 1.04); th = mark.resize((tt, tt), Image.LANCZOS); rnd.alpha_composite(th, ((n - tt) // 2, (n - tt) // 2))
+    rnd = Image.new('RGBA', (n, n), NAVY); tt = round(n * 0.84); th = mark.resize((tt, tt), Image.LANCZOS); rnd.alpha_composite(th, ((n - tt) // 2, (n - tt) // 2))
     rnd.putalpha(m.resize((n, n), Image.LANCZOS)); rnd.save(f'{d}/ic_launcher_round.png')                # round launchers: thumbnail in a circle
     f = round(108 * s)                                                                # adaptive icon: the thumbnail fills the visible area
-    fg = Image.new('RGBA', (f, f), (0, 0, 0, 0)); t = round(f * 0.70); thumb = mark.resize((t, t), Image.LANCZOS)
+    fg = Image.new('RGBA', (f, f), (0, 0, 0, 0)); t = round(f * 0.56)   # 84% of the visible 72dp, so round masks keep the whole name; thumb = mark.resize((t, t), Image.LANCZOS)
     fg.alpha_composite(thumb, ((f - t) // 2, (f - t) // 2)); fg.save(f'{d}/ic_launcher_foreground.png')
 
 os.makedirs(f'{RES}/values', exist_ok=True)
