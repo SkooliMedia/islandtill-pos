@@ -1,6 +1,6 @@
 // IslandTill POS register: keeps the app shell available offline.
 // Sales already queue offline inside the app; this lets the page itself open with no signal.
-const CACHE = 'islandtill-register-v2';
+const CACHE = 'islandtill-register-v3';
 const SHELL = ['./', './manifest.webmanifest', '/img/mark-192.png', '/img/mark-512.png', '/img/mark-64.png', '/img/apple-touch-180.png', '/img/icon-maskable-192.png', '/img/icon-maskable-512.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'];
 self.addEventListener('install', e => {
