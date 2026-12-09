@@ -1037,7 +1037,7 @@ function ownerCustomers(b){
   const active=list.filter(c=>st[c.id]).length,ptsOut=list.reduce((s,c)=>s+(c.points||0),0);
   const withCust=b.receipts.filter(r=>r.customerId&&!r.refunded&&localYmd(r.at)>=addDays(todayStr(),-29)).length,all30=b.receipts.filter(r=>!r.refunded&&localYmd(r.at)>=addDays(todayStr(),-29)).length;
   return`<div class="page"><div class="page-head"><div><h1>Customers</h1><p class="muted">Customer accounts are added on the register or here. ${b.loyaltyPct>0?`Customers earn ${b.loyaltyPct}% of each purchase back as points, and 1 point is worth ${money(1,b)} off.`:'Loyalty points are off. Turn them on in Settings.'}</p></div>
-    <div class="actions"><input id="cust-search" class="input" style="max-width:260px" type="search" placeholder="Find name, phone, email or code" aria-label="Find customer"><button class="btn primary" data-a="custEdit">Add customer</button></div></div>
+    <div class="actions"><input id="cust-search" class="input" style="max-width:260px" type="search" placeholder="Find name, phone, email or code" aria-label="Find customer"><button class="btn" data-a="custImportAsk">Import from CSV</button><button class="btn primary" data-a="custEdit">Add customer</button></div></div>
   <div class="kpis"><div class="kpi"><span class="eyebrow">Customers</span><span class="v">${list.length}</span><span class="d flat">${active} have bought something</span></div>
     <div class="kpi"><span class="eyebrow">Sales with a customer, 30 days</span><span class="v">${all30?Math.round(withCust/all30*100):0}%</span><span class="d flat">${withCust} of ${all30} receipts</span></div>
     <div class="kpi"><span class="eyebrow">Points outstanding</span><span class="v">${pts(ptsOut)}</span><span class="d flat">worth ${money(ptsOut,b)} in discounts</span></div></div>
@@ -1843,6 +1843,52 @@ function squarePhoto(file,size){return new Promise((res,rej)=>{const fr=new File
 Object.assign(A,{imgClear(){const f=document.getElementById('it-image');if(f)f.value='';document.getElementById('it-img-prev').innerHTML='<span class="muted small">No photo</span>';document.getElementById('it-img-clear').hidden=true}});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='it-img'||!t.files||!t.files[0])return;
   try{const url=await squarePhoto(t.files[0],240);document.getElementById('it-image').value=url;document.getElementById('it-img-prev').innerHTML=`<img src="${url}" alt="">`;document.getElementById('it-img-clear').hidden=false}catch(err){toast(errMsg(err))}});
+/* ---------- import customers from a CSV file ---------- */
+const CIMP_FIELDS=[['name','Customer name'],['first','First name'],['last','Last name'],['phone','Phone'],['email','Email'],['address','Address'],['city','City / island'],['code','Customer code'],['note','Note'],['points','Points balance']];
+function guessCustCol(headers,f){const H=headers.map(x=>String(x).toLowerCase().trim());
+  const find=(...t)=>{for(const x of t){const i=H.findIndex(hh=>x instanceof RegExp?x.test(hh):hh===x);if(i>=0)return i}return -1};
+  switch(f){case'name':return find('customer name','name','full name','customer','client name','contact name',/^(customer|full|client|contact) name/);
+    case'first':return find('first name','firstname','given name',/^first[ _]?name/);case'last':return find('last name','lastname','surname','family name',/^last[ _]?name|surname/);
+    case'phone':return find('phone','phone number','mobile','cell','telephone','tel',/phone|mobile|cell/);case'email':return find('email','e-mail','email address',/e-?mail/);
+    case'address':return find('address','street','address 1','street address',/^address|street/);case'city':return find('city','town','island','region',/^(city|town|island)/);
+    case'code':return find('customer code','code','card number','loyalty card','member id','customer id',/customer code|card/);case'note':return find('note','notes','comment','comments',/^note/);
+    case'points':return find('points balance','points','loyalty points','reward points',/points/)}return -1}
+function buildCustImport(imp){const data=imp.rows.slice(1,20001),m=imp.map,euro=imp.delim===';',get=(r,k)=>m[k]>=0?String(r[m[k]]??'').trim():'';const list=[],skipped=[];
+  data.forEach((r,n)=>{let name=get(r,'name');if(!name)name=[get(r,'first'),get(r,'last')].filter(Boolean).join(' ');const email=get(r,'email').toLowerCase(),phone=get(r,'phone');
+    if(!name)name=email||phone;if(!name){skipped.push(n+2);return}
+    const pts=get(r,'points');list.push({name:name.slice(0,120),phone:phone.slice(0,40),email:/^\S+@\S+\.\S+$/.test(email)?email.slice(0,160):'',address:[get(r,'address'),get(r,'city')].filter(Boolean).join(', ').slice(0,200),code:get(r,'code').slice(0,40),note:get(r,'note').slice(0,300),points:pts===''?null:Math.max(0,impNum(pts,euro))})});
+  return{list,skipped,total:data.length}}
+function custMatch(b,c){const dg=c.phone.replace(/\D/g,'');return b.customers.find(x=>(c.code&&x.code===c.code)||(c.email&&(x.email||'').toLowerCase()===c.email)||(dg.length>=7&&(x.phone||'').replace(/\D/g,'')===dg))}
+function custImportModal(){openModal(`${modalHead('Import customers from a CSV file','Works with a customer export from Loyverse and most other POS systems or spreadsheets.')}
+  <label class="drop" for="cimp-file"><b>Choose a CSV file</b><span class="muted small">You’ll check the columns before anything is imported.</span></label><input type="file" id="cimp-file" accept=".csv,.txt,text/csv" hidden>
+  <details><summary class="small"><b>Making your own file?</b> Use these column headings</summary><pre class="code" style="margin-top:8px">Name,Phone,Email,Address,Customer code,Points balance
+Kenya Rolle,242-555-0141,kenya@example.com,Nassau,5001,12.50</pre><p class="small muted" style="margin-top:6px">Only a name, phone or email is needed for each customer.</p></details>
+  <p class="small muted">In Loyverse, export from Back office → Customers → Export.</p>`)}
+function custImportMapModal(){const imp=UI.cimp,b=biz(UI.ownerBiz),hdr=imp.rows[0],plan=buildCustImport(imp);let add=0,ex=0;for(const c of plan.list)custMatch(b,c)?ex++:add++;
+  const sel=(k,l)=>`<label class="field"><span>${l}</span><select class="input" name="m_${k}" id="cimp-${k}"><option value="-1">Not in file</option>${hdr.map((x,i)=>`<option value="${i}" ${imp.map[k]===i?'selected':''}>${h(x||'Column '+(i+1))}</option>`).join('')}</select></label>`;
+  openModal(`${modalHead('Check the columns',`${h(imp.fileName)} · ${plan.total} row${plan.total===1?'':'s'}`)}<form data-form="custImportRun" id="cimp-form" class="form-grid" novalidate>
+    ${CIMP_FIELDS.map(([k,l])=>sel(k,l)).join('')}
+    <label class="check span2"><input type="checkbox" name="update" id="cimp-update" ${imp.update!==false?'checked':''}><span>Update customers that are already here (matched by customer code, email or phone)</span></label>
+    ${imp.map.points>=0?`<label class="check span2"><input type="checkbox" name="pts" id="cimp-pts" ${imp.pts!==false?'checked':''}><span>Bring over points balances${b.loyaltyPct>0?'':' (loyalty points are currently off in Settings)'}</span></label>`:''}
+    <div class="span2 imp-sum"><b>${add} new customer${add===1?'':'s'}</b> · ${ex} already here${plan.skipped.length?` · ${plan.skipped.length} row${plan.skipped.length===1?'':'s'} without a name, phone or email skipped`:''}</div>
+    ${plan.list.length?`<div class="span2 tbl-wrap imp-prev"><table class="tbl"><thead><tr><th>Customer</th><th>Phone</th><th>Email</th><th>Code</th><th class="num">Points</th></tr></thead><tbody>
+      ${plan.list.slice(0,8).map(c=>`<tr><td>${h(c.name)}${custMatch(b,c)?' <span class="pill neutral">Update</span>':''}<span class="sub">${h(c.address)}</span></td><td>${h(c.phone||'—')}</td><td>${h(c.email||'—')}</td><td class="mono small">${h(c.code||'—')}</td><td class="num mono">${c.points==null?'—':pts(c.points)}</td></tr>`).join('')}</tbody></table></div>${plan.list.length>8?`<p class="span2 small muted">Showing 8 of ${plan.list.length}.</p>`:''}`:''}
+    <p class="form-err span2"></p>
+    <div class="modal-actions span2"><button type="button" class="btn" data-a="custImportAsk">Choose another file</button><span class="grow"></span><button class="btn primary" ${plan.list.length?'':'disabled'}>Import ${plan.list.length} customer${plan.list.length===1?'':'s'}</button></div></form>`,'wide')}
+Object.assign(A,{custImportAsk(){custImportModal()}});
+Object.assign(F,{custImportRun(f,d){const b=biz(UI.ownerBiz),plan=buildCustImport(UI.cimp),upd=d.get('update')==='on',usePts=d.get('pts')==='on';if(!plan.list.length)return formErr(f,'No customers found in that file.');
+  let added=0,updated=0,kept=0;const counters=[],today=todayStr();
+  for(const c of plan.list){const ex=custMatch(b,c);
+    if(ex){if(!upd){kept++;continue}for(const k of['phone','email','address','code','note'])if(c[k])ex[k]=c[k];if(c.name)ex.name=c.name;if(usePts&&c.points!=null&&c.points!==ex.points){ex.points=r2(c.points);counters.push(ex)}updated++}
+    else{const n={id:uid(),name:c.name,phone:c.phone,email:c.email,address:c.address,code:c.code,note:c.note,points:usePts&&c.points!=null?r2(c.points):0,createdAt:today};b.customers.push(n);if(n.points)counters.push(n);added++}}
+  save();counters.forEach(c=>counterSet(b,'customer',c.id,c.points));flush();UI.cimp=null;closeModal();render();
+  toast(`Imported: ${added} new, ${updated} updated${kept?`, ${kept} left as they were`:''}`)}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='cimp-file'&&t.files&&t.files[0]){const file=t.files[0];if(file.size>8e6)return toast('That file is too big. Split it into files under 8 MB.');
+    const fr=new FileReader();fr.onload=()=>{const p=parseCSV(fr.result);if(p.rows.length<2)return toast('That file has no customer rows. Check it’s a CSV export.');
+      const map={};CIMP_FIELDS.forEach(([k])=>map[k]=guessCustCol(p.rows[0],k));if(map.name>=0&&(map.name===map.first||map.name===map.last)){map.first=-1;map.last=-1}
+      UI.cimp={rows:p.rows,delim:p.delim,map,fileName:file.name};custImportMapModal()};fr.onerror=()=>toast('Couldn’t read that file.');fr.readAsText(file)}
+  else if(t.form&&t.form.id==='cimp-form'){const fd=new FormData(t.form);CIMP_FIELDS.forEach(([k])=>UI.cimp.map[k]=+fd.get('m_'+k));UI.cimp.update=fd.get('update')==='on';UI.cimp.pts=fd.get('pts')==='on';custImportMapModal()}});
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const fn=A[t.dataset.a];if(fn){e.preventDefault();fn(t,e)}});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const fn=F[f.dataset.form];if(fn)fn(f,new FormData(f))});
