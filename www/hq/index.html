@@ -1173,7 +1173,7 @@ function custFormModal(b,id,ctx){
 function custListHTML(b,q){q=q.trim().toLowerCase();const st=custStats(b);
   const list=b.customers.filter(c=>!q||[c.name,c.phone,c.email,c.code].join(' ').toLowerCase().includes(q)).sort((a,c)=>((st[c.id]||{}).last||'')<((st[a.id]||{}).last||'')?-1:1).slice(0,30);
   return list.length?list.map(c=>`<button class="list-row" data-a="custPick" data-id="${h(c.id)}"><span class="avatar sm">${initials(c.name)}</span><span class="grow"><b>${h(c.name)}</b><span class="sub muted small">${h([c.phone,c.email].filter(Boolean).join(' · ')||'No contact details')}</span></span>${b.loyaltyPct>0?`<span class="mono small">${pts(c.points)} pts</span>`:''}</button>`).join(''):`<p class="empty">No customer matches “${h(q)}”.</p>`}
-function custPickModal(b){
+function custPickModal(b){CUSTQ_LAST='';
   openModal(`${modalHead('Add customer to sale')}<input id="cust-q" class="input" type="search" placeholder="Search name, phone, email or code" autofocus aria-label="Search customers" autocomplete="off">
   <div class="list-rows" id="cust-list" style="max-height:320px;overflow:auto">${custListHTML(b,'')}</div>
   <button class="btn block" data-a="custNewPos">+ New customer</button>`);
@@ -2275,7 +2275,7 @@ Object.assign(F,{
     const btn=f.querySelector('button.primary');btn.disabled=true;const r=await staffCall({action:'password',business:b.id,user:d.get('user'),password});
     if(r.error){btn.disabled=false;return formErr(f,r.error)}closeModal();toast('Password changed.')}});
 /* ---------- invoices: create, PDF, email (Brevo) and WhatsApp ---------- */
-const INVOICES_ON=false; // switched on once the server side is in place
+const INVOICES_ON=true;
 const INV_PAY=['Cash','Card','Bank transfer','SunCash','Cheque','Other'];
 function invList(b){return b.invoices||(b.invoices=[])}
 function invCalc(b,inv){return calcTicket(inv.lines||[],inv.discount>0?{type:'amt',value:inv.discount}:null,b,0)}
@@ -2451,12 +2451,20 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id!=='inv-cust')ret
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const fn=A[t.dataset.a];if(fn){e.preventDefault();fn(t,e)}});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const fn=F[f.dataset.form];if(fn)fn(f,new FormData(f))});
+// Phones: the keyboard commits a word when you tap the screen, which fires an extra "input" right as the tap lands.
+// Redrawing a list then swaps out the row under the finger and Android drops the tap. So: only redraw when the
+// text really changed, and while a finger is down wait until it lifts (after the tap has been delivered).
+let PRESSED=false,AFTER_PRESS=null;
+document.addEventListener('pointerdown',()=>{PRESSED=true},true);
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{PRESSED=false;if(AFTER_PRESS){const f=AFTER_PRESS;AFTER_PRESS=null;setTimeout(f,80)}},true));
+function whenReleased(fn){if(PRESSED)AFTER_PRESS=fn;else fn()}
+let CUSTQ_LAST=null;
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.id==='pos-search'){UI.q=t.value;renderGrid()}
+  if(t.id==='pos-search'){if(t.value===UI.q)return;UI.q=t.value;whenReleased(renderGrid)}
   else if(t.id==='tendered'){updateChange()}
   else if(t.form&&t.form.dataset.form==='mods'){updateModTotal(t.form)}
   else if(t.id==='pay-months'){const m=+t.value;document.getElementById('pay-amount').value=(m*+t.dataset.price).toFixed(2);const b=biz(t.form.elements.id.value);document.getElementById('pay-preview').innerHTML=payPreview(b,t.dataset.base,m)}
-  else if(t.id==='cust-q'){document.getElementById('cust-list').innerHTML=custListHTML(biz(UI.posBiz),t.value)}
+  else if(t.id==='cust-q'){if(t.value===CUSTQ_LAST)return;CUSTQ_LAST=t.value;whenReleased(()=>{const el=document.getElementById('cust-list'),q=document.getElementById('cust-q');if(el&&q)el.innerHTML=custListHTML(biz(UI.posBiz),q.value)})}
   else if(t.id==='cust-search'){const q=t.value.trim().toLowerCase();document.querySelectorAll('#cust-body tr[data-find]').forEach(r=>{r.hidden=!!q&&!r.dataset.find.includes(q)})}
   else if(t.id==='rcpt-q'){const q=t.value.trim().toLowerCase();document.querySelectorAll('#rcpt-body tr').forEach(r=>{r.hidden=!!q&&!r.dataset.find.includes(q)})}
   else if(t.id==='emp-pin'){t.value=t.value.replace(/\D/g,'').slice(0,4)}
