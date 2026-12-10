@@ -389,6 +389,19 @@ button.list-row{cursor:pointer}button.list-row:hover{background:var(--surface-2)
 .rs-checks{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;margin:0}
 .logo-pick{min-height:64px;border:1.5px dashed var(--line);border-radius:10px;display:grid;place-items:center;padding:10px;background:var(--surface)}
 .logo-pick img{max-height:110px;max-width:100%;object-fit:contain}
+.inv-wrap{background:var(--surface-2);border-radius:12px;padding:12px;max-height:60vh;overflow:auto}
+.inv-doc{background:#fff;color:#13222b;border-radius:8px;padding:22px;display:flex;flex-direction:column;gap:18px;font-size:.9rem;box-shadow:var(--shadow)}
+.inv-doc .tbl th,.inv-doc .tbl td{color:#13222b;border-color:#e3e9eb}.inv-doc .tbl thead th{background:#edf1f2;color:#566771}
+.inv-top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.inv-top>div:first-child{display:flex;flex-direction:column;gap:2px;color:#566771}.inv-top b{color:#13222b;font-size:1.05rem}
+.inv-logo{max-width:150px;max-height:80px;object-fit:contain;margin-bottom:6px;align-self:flex-start}
+.inv-meta{display:flex;flex-direction:column;gap:4px;align-items:flex-end;min-width:180px}.inv-meta>div{display:flex;gap:14px;justify-content:space-between;width:100%}.inv-meta span{color:#566771}
+.inv-title{font:800 1.7rem var(--f-display);color:#0a7a72;letter-spacing:.02em;justify-content:flex-end!important}
+.inv-bill{display:flex;flex-direction:column;gap:2px;color:#566771}.inv-bill b{color:#13222b}
+.inv-sum{display:flex;flex-direction:column;gap:4px;align-self:flex-end;min-width:240px}.inv-sum>div{display:flex;justify-content:space-between;gap:20px}.inv-sum .tot{font-weight:800;border-top:1px solid #e3e9eb;padding-top:6px}
+.inv-note{color:#566771;display:flex;flex-direction:column;gap:4px}
+.inv-actions{display:flex;flex-wrap:wrap;gap:8px}
+.inv-lines td{padding:4px 4px}.inv-lines .input{min-height:38px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:560px){.grid2{grid-template-columns:1fr}}
 .logo-pick.checker{background-color:#fff;background-image:linear-gradient(45deg,#e6e9ef 25%,transparent 25%,transparent 75%,#e6e9ef 75%),linear-gradient(45deg,#e6e9ef 25%,transparent 25%,transparent 75%,#e6e9ef 75%);background-size:16px 16px;background-position:0 0,8px 8px}
 .code{background:var(--surface-2);border-radius:8px;padding:12px;overflow-x:auto;font:500 .8rem/1.5 var(--f-mono);white-space:pre;margin:0;user-select:all}
 #new-key{white-space:pre-wrap;word-break:break-all}
@@ -464,7 +477,7 @@ label.list-row{cursor:pointer}
   .side-links .btn{justify-content:flex-start;text-align:left}
   .nav-scrim{display:block;position:fixed;inset:0;z-index:55;background:rgba(6,22,51,.45);opacity:0;pointer-events:none;transition:opacity .2s}
   .nav-scrim.open{opacity:1;pointer-events:auto}
-  .t-logins :is(th,td):nth-child(3),.t-rcpt :is(th,td):nth-child(3),.t-rcpt :is(th,td):nth-child(4),.t-cust :is(th,td):nth-child(2),.t-cust :is(th,td):nth-child(5),.t-cust :is(th,td):nth-child(6),.t-items :is(th,td):nth-child(2),.t-items :is(th,td):nth-child(3),.t-items :is(th,td):nth-child(5),.t-items :is(th,td):nth-child(6),.t-emp :is(th,td):nth-child(4){display:none}
+  .t-inv :is(th,td):nth-child(3),.t-inv :is(th,td):nth-child(4),.t-logins :is(th,td):nth-child(3),.t-rcpt :is(th,td):nth-child(3),.t-rcpt :is(th,td):nth-child(4),.t-cust :is(th,td):nth-child(2),.t-cust :is(th,td):nth-child(5),.t-cust :is(th,td):nth-child(6),.t-items :is(th,td):nth-child(2),.t-items :is(th,td):nth-child(3),.t-items :is(th,td):nth-child(5),.t-items :is(th,td):nth-child(6),.t-emp :is(th,td):nth-child(4){display:none}
   .main{padding:18px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
   .who span:last-child{display:none}
 }
@@ -547,7 +560,7 @@ const SB_URL='https://ncresafgvlyrwsgthcdt.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5jcmVzYWZndmx5cndzZ3RoY2R0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MjcxMzksImV4cCI6MjExMjQwMzEzOX0.QpMfYUR8klhJBAn58_vj0jAoNlzi5vOi8SiOSyOrrG4';
 const WEB_URL='https://islandtill.netlify.app/';
 const sb=(window.supabase&&window.supabase.createClient)?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'tally-auth',detectSessionInUrl:true}}):null;
-const KINDS={cashout:'cashouts',category:'categories',item:'items',modifier:'modifiers',employee:'employees',customer:'customers',receipt:'receipts',ticket:'openTickets',clock:'clock'};
+const KINDS={cashout:'cashouts',category:'categories',item:'items',modifier:'modifiers',employee:'employees',customer:'customers',receipt:'receipts',ticket:'openTickets',clock:'clock',invoice:'invoices'};
 const COUNTER={item:'stock',customer:'points'};
 const BIZ_MAP={complimentary:'complimentary',logo:'logo',receipt:'receipt',name:'name',type:'type',planId:'plan_id',paidThrough:'paid_through',trial:'trial',suspended:'suspended',ownerName:'owner_name',email:'owner_email',phone:'phone',address:'address',taxRate:'tax_rate',taxIncluded:'tax_included',currency:'currency',receiptFooter:'receipt_footer',loyaltyPct:'loyalty_pct',createdAt:'created_at'};
 const OWNER_EDIT=['logo','receipt','name','phone','address','taxRate','taxIncluded','currency','receiptFooter','loyaltyPct'];
@@ -1062,14 +1075,14 @@ function viewOwner(){
   if(!b._loaded){ensureLoaded(b.id);return loadingView('Loading '+b.name+'…')}
   const st=subStatus(b);
   if(st.locked&&!IS_ADMIN)return lockScreen(b,'owner');
-  const tabs=[['dashboard','Dashboard'],['receipts','Receipts'],['customers','Customers',(b.customers||[]).length],['items','Items',b.items.length],['modifiers','Modifiers',(b.modifiers||[]).length],['employees','Employees',b.employees.filter(e=>e.active).length],['clock','Time clock'],['cashouts','Shifts'],['receiptsetup','Receipt setup'],['connections','Connections'],['subscription','Subscription'],['settings','Settings']];
+  const tabs=[['dashboard','Dashboard'],['receipts','Receipts'],['invoices','Invoices',invList(b).filter(i=>['sent','overdue'].includes(invState(i))).length||null],['customers','Customers',(b.customers||[]).length],['items','Items',b.items.length],['modifiers','Modifiers',(b.modifiers||[]).length],['employees','Employees',b.employees.filter(e=>e.active).length],['clock','Time clock'],['cashouts','Shifts'],['receiptsetup','Receipt setup'],['connections','Connections'],['subscription','Subscription'],['settings','Settings']];
   if(!isOwnerOf(b)){for(let k=tabs.length-1;k>=0;k--)if(OWNER_ONLY.includes(tabs[k][0]))tabs.splice(k,1);if(OWNER_ONLY.includes(UI.ownerTab))UI.ownerTab='dashboard'}
   let banner='';
   if(st.key==='grace')banner=`<div class="banner warn gut"><b>Payment overdue.</b> Your ${h(plan(b.planId).name)} plan was due ${fmtDate(b.paidThrough)}. Access pauses on ${fmtDate(addDays(b.paidThrough,S.platform.graceDays+1))}. <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
   else if(st.key==='due')banner=`<div class="banner warn gut">Your next monthly payment of <b class="mono">${money(plan(b.planId).price,b)}</b> is due ${rel(st.left)} (${fmtDate(b.paidThrough)}). <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
   else if(st.key==='trial')banner=`<div class="banner info gut">Free trial ends ${fmtDate(b.paidThrough)}. <button class="link" data-a="otab" data-t="subscription">Choose how to pay</button></div>`;
   const T=Object.fromEntries(tabs.map(t=>[t[0],t]));
-  const groups=[['Reports',['dashboard','receipts','cashouts']],['Items',['items','modifiers']],['Employees',['employees','clock']],['Customers',['customers']],['Settings',['receiptsetup','connections','subscription','settings']]];
+  const groups=[['Reports',['dashboard','receipts','invoices','cashouts']],['Items',['items','modifiers']],['Employees',['employees','clock']],['Customers',['customers']],['Settings',['receiptsetup','connections','subscription','settings']]];
   const navBtn=k=>{const[,l,n]=T[k];return`<button class="${UI.ownerTab===k?'on':''}" data-a="otab" data-t="${k}">${l}${n!=null?`<span class="nav-n">${n}</span>`:''}</button>`};
   const cur=(T[UI.ownerTab]||T.dashboard)[1];
   return`${bar(`<button class="icon-btn nav-toggle" data-a="navOpen" aria-label="Menu" aria-expanded="${!!UI.navOpen}">${I.menu}</button><span class="brand">${logo()}</span><span class="bar-title"><span class="bt-biz">${h(b.name)}</span><span class="bt-page">${h(cur)}</span></span><span class="muted small bt-tag">Back office</span>`,`<span class="bar-links">${pill(st)}${APP_MODE==='all'?'<a class="btn ghost sm" href="#pos">Register</a>':`<a class="btn ghost sm" href="${WEB_URL}register/" target="_blank" rel="noopener">Open register</a>`}${accessible().length>1||IS_ADMIN?'<button class="btn ghost sm" data-a="switchBiz">Switch business</button>':''}${IS_ADMIN?`<a class="btn ghost sm" href="${APP_MODE==='office'?'hq/':'#admin'}">Admin</a>`:''}<button class="btn ghost sm" data-a="signOut">Sign out</button></span>`)}${banner}
@@ -1077,7 +1090,7 @@ function viewOwner(){
   <main class="main" id="main">${ownerPage(b,st)}</main></div>`;
 }
 function ownerPage(b,st){
-  switch(UI.ownerTab){case'cashouts':return ownerCashouts(b);case'receiptsetup':return ownerReceiptSetup(b);case'connections':return ownerConnections(b);case'receipts':return ownerReceipts(b);case'customers':return ownerCustomers(b);case'items':return ownerItems(b);case'modifiers':return ownerModifiers(b);case'employees':return ownerEmployees(b);case'clock':return ownerClock(b);case'subscription':return ownerSub(b,st);case'settings':return ownerSettings(b);default:return ownerDash(b)}
+  switch(UI.ownerTab){case'invoices':return ownerInvoices(b);case'cashouts':return ownerCashouts(b);case'receiptsetup':return ownerReceiptSetup(b);case'connections':return ownerConnections(b);case'receipts':return ownerReceipts(b);case'customers':return ownerCustomers(b);case'items':return ownerItems(b);case'modifiers':return ownerModifiers(b);case'employees':return ownerEmployees(b);case'clock':return ownerClock(b);case'subscription':return ownerSub(b,st);case'settings':return ownerSettings(b);default:return ownerDash(b)}
 }
 function niceMax(v){if(v<=0)return 1;const p=10**Math.floor(Math.log10(v)),n=v/p;return([1,2,4,6,8,10].find(s=>n<=s)||10)*p}
 function barChart(data,b){
@@ -1641,7 +1654,7 @@ const F={
 
 /* ---------- receipt setup ---------- */
 const POS_METHODS=['cash','card','other'];
-const RCPT_DEF={header:'',street:'',city:null,email:'',showEmail:true,showLogo:true,showAddress:true,showPhone:true,showServer:true,showCustomer:true,showPoints:true,tin:'',poweredBy:true};
+const RCPT_DEF={header:'',street:'',city:null,email:'',invoicePay:'',showEmail:true,showLogo:true,showAddress:true,showPhone:true,showServer:true,showCustomer:true,showPoints:true,tin:'',poweredBy:true};
 function rcfg(b){return Object.assign({},RCPT_DEF,(b&&b.receipt)||{})}
 // Header under the business name, in this order: street, city & country, phone, email, extra lines, TIN
 function rcptHead(b,cf){const L=[],city=cf.city==null?(b.address||''):cf.city;
@@ -1664,13 +1677,14 @@ function ownerReceiptSetup(b){const cf=rcfg(b),chk=(k,l)=>`<label class="check">
     <label class="field"><span>Email</span><input class="input" name="email" id="rs-email" type="email" value="${h(cf.email||(b.receipt&&'email' in b.receipt?'':b.email||''))}" placeholder="e.g. hello@yourbusiness.com"></label>
     <label class="field"><span>Extra lines</span><textarea class="input" name="header" id="rs-header" rows="2" placeholder="e.g. Open daily 8am to 10pm&#10;www.yourbusiness.com">${h(cf.header)}</textarea><small>Printed after the email, one line each.</small></label>
     <label class="field"><span>Footer</span><input class="input" name="footer" id="rs-footer" value="${h(b.receiptFooter)}"></label>
+    <label class="field"><span>How to pay (on invoices)</span><textarea class="input" name="invoicePay" id="rs-invpay" rows="3" placeholder="e.g. Bank transfer to RBC, account 12345678&#10;SunCash: suncash.me/yourbusiness">${h(cf.invoicePay||'')}</textarea><small>Printed at the bottom of every invoice PDF.</small></label>
     <label class="field"><span>Tax ID (TIN)</span><input class="input mono" name="tin" id="rs-tin" value="${h(cf.tin)}" placeholder="Optional"></label>
     <fieldset class="rs-checks"><legend class="eyebrow">Show on receipts</legend>
       ${chk('showLogo','Logo')}${chk('showAddress','Address')}${chk('showPhone','Phone number')}${chk('showEmail','Email')}${chk('showServer','Who served the customer')}${chk('showCustomer','Customer name')}${chk('showPoints','Loyalty points earned and balance')}${chk('poweredBy','“Powered by IslandTill POS”')}</fieldset>
     <p class="form-err"></p><div><button class="btn primary">Save receipt setup</button></div>
     <p class="small muted">Printers are set up on each register under More → Printer.</p></form>
   <div><span class="eyebrow">Preview</span><div class="paper-wrap" id="rs-preview">${receiptHTML(b,sampleReceipt(b))}</div></div></div></div>`}
-function rsFormValues(f){const d=new FormData(f),t=(k,n)=>String(d.get(k)||'').trim().slice(0,n),r={header:String(d.get('header')||'').slice(0,400),tin:t('tin',40),street:t('street',120),city:t('city',120),email:t('email',120)};
+function rsFormValues(f){const d=new FormData(f),t=(k,n)=>String(d.get(k)||'').trim().slice(0,n),r={header:String(d.get('header')||'').slice(0,400),tin:t('tin',40),street:t('street',120),city:t('city',120),email:t('email',120),invoicePay:String(d.get('invoicePay')||'').trim().slice(0,600)};
   ['showLogo','showAddress','showPhone','showEmail','showServer','showCustomer','showPoints','poweredBy'].forEach(k=>r[k]=d.get(k)==='on');return{receipt:r,footer:t('footer',200),phone:t('phone',40)}}
 function rsPreview(){const f=document.getElementById('rs-form'),b=biz(UI.ownerBiz);if(!f||!b)return;const v=rsFormValues(f);
   const tmp=Object.assign({},b,{receipt:v.receipt,receiptFooter:v.footer,phone:v.phone});document.getElementById('rs-preview').innerHTML=receiptHTML(tmp,sampleReceipt(b))}
@@ -2263,6 +2277,179 @@ Object.assign(F,{
   async loginPw(f,d){const b=biz(UI.ownerBiz),password=String(d.get('password'));if(password.length<8)return formErr(f,'Use a password of at least 8 characters.');
     const btn=f.querySelector('button.primary');btn.disabled=true;const r=await staffCall({action:'password',business:b.id,user:d.get('user'),password});
     if(r.error){btn.disabled=false;return formErr(f,r.error)}closeModal();toast('Password changed.')}});
+/* ---------- invoices: create, PDF, email (Brevo) and WhatsApp ---------- */
+const INV_PAY=['Cash','Card','Bank transfer','SunCash','Cheque','Other'];
+function invList(b){return b.invoices||(b.invoices=[])}
+function invCalc(b,inv){return calcTicket(inv.lines||[],inv.discount>0?{type:'amt',value:inv.discount}:null,b,0)}
+function invState(inv){if(inv.status==='paid'||inv.status==='void'||inv.status==='draft')return inv.status;return inv.due&&inv.due<todayStr()?'overdue':'sent'}
+const INV_PILL={draft:['neutral','Draft'],sent:['trial','Sent'],overdue:['due','Overdue'],paid:['active','Paid'],void:['locked','Void']};
+function invPill(inv){const[c,l]=INV_PILL[invState(inv)];return`<span class="pill ${c}">${l}</span>`}
+function nextInvNo(b){let n=0;for(const i of invList(b)){const m=/(\d+)$/.exec(i.no||'');if(m)n=Math.max(n,+m[1])}return'INV-'+String(n+1).padStart(4,'0')}
+function invFile(b,inv){return`${inv.no} ${b.name}.pdf`.replace(/[\\/:*?"<>|]+/g,'')}
+
+function ownerInvoices(b){const L=invList(b).slice().sort((a,c)=>(c.date+c.no)<(a.date+a.no)?-1:1);
+  const open=L.filter(i=>['sent','overdue'].includes(invState(i))),owed=r2(open.reduce((s,i)=>s+invCalc(b,i).total,0)),late=open.filter(i=>invState(i)==='overdue');
+  return`<div class="page"><div class="page-head"><div><h1>Invoices</h1><p class="muted">Make an invoice, then download it as a PDF or send it by email or WhatsApp.</p></div>
+  <div class="actions"><button class="btn primary" data-a="invNew">New invoice</button></div></div>
+  <div class="kpis" style="margin-bottom:16px"><div class="kpi"><span class="eyebrow">Waiting to be paid</span><b class="mono">${money(owed,b)}</b><span class="small muted">${open.length} invoice${open.length===1?'':'s'}</span></div>
+  <div class="kpi"><span class="eyebrow">Overdue</span><b class="mono">${late.length}</b><span class="small muted">${late.length?money(r2(late.reduce((s,i)=>s+invCalc(b,i).total,0)),b):'None'}</span></div></div>
+  <div class="card flush"><div class="tbl-wrap"><table class="tbl t-inv"><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Due</th><th class="num">Total</th><th></th></tr></thead><tbody>
+  ${L.length?L.map(i=>`<tr class="click" data-a="invOpen" data-id="${i.id}"><td class="mono">${h(i.no)}</td><td>${h(i.billTo&&i.billTo.name||'—')}</td><td>${fmtDate(i.date)}</td><td>${i.due?fmtDate(i.due):'—'}</td><td class="num mono">${money(invCalc(b,i).total,b)}</td><td>${invPill(i)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No invoices yet. Tap New invoice to make your first one.</td></tr>'}
+  </tbody></table></div></div></div>`}
+
+/* editor */
+function invLineRow(l,k){return`<tr data-k="${k}"><td><input class="input" name="ln-name" list="inv-items" value="${h(l.name)}" placeholder="Item or service" aria-label="Item"></td>
+  <td style="width:76px"><input class="input mono" name="ln-qty" type="number" min="1" step="1" inputmode="numeric" value="${l.qty}" aria-label="Quantity"></td>
+  <td style="width:112px"><input class="input mono" name="ln-price" type="number" min="0" step="0.01" inputmode="decimal" value="${l.price}" aria-label="Price"></td>
+  <td style="width:40px"><button type="button" class="icon-btn" data-a="invLineDel" data-k="${k}" aria-label="Remove line">✕</button></td></tr>`}
+function invEditor(b,inv){const c=inv.billTo||{},custs=(b.customers||[]).slice().sort((x,y)=>(x.name||'').localeCompare(y.name||''));
+  openModal(`${modalHead(inv._new?'New invoice':'Edit '+h(inv.no),'')}<form data-form="invSave" id="inv-form" novalidate style="display:flex;flex-direction:column;gap:14px">
+  <div class="grid2"><label class="field"><span>Customer</span><select class="input" name="cust" id="inv-cust"><option value="">Someone new</option>${custs.map(x=>`<option value="${x.id}" ${x.id===inv.customerId?'selected':''}>${h(x.name)}${x.phone?' · '+h(x.phone):''}</option>`).join('')}</select></label>
+  <label class="field"><span>Name on invoice</span><input class="input" name="name" id="inv-name" value="${h(c.name||'')}" required></label></div>
+  <div class="grid2"><label class="field"><span>Email</span><input class="input" name="email" id="inv-email" type="email" value="${h(c.email||'')}" placeholder="For sending by email"></label>
+  <label class="field"><span>WhatsApp / phone</span><input class="input" name="phone" id="inv-phone" type="tel" value="${h(c.phone||'')}" placeholder="e.g. 242-555-0100"></label></div>
+  <label class="field"><span>Address (optional)</span><input class="input" name="addr" id="inv-addr" value="${h(c.address||'')}"></label>
+  <div class="grid2"><label class="field"><span>Invoice date</span><input class="input" name="date" type="date" value="${h(inv.date)}" required></label>
+  <label class="field"><span>Due date</span><input class="input" name="due" type="date" value="${h(inv.due||'')}"></label></div>
+  <div class="field"><span>Items</span><div class="tbl-wrap"><table class="tbl inv-lines"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th></th></tr></thead><tbody id="inv-lines">${(inv.lines||[]).map(invLineRow).join('')}</tbody></table></div>
+    <datalist id="inv-items">${b.items.map(i=>`<option value="${h(i.name)}">${money(i.price,b)}</option>`).join('')}</datalist>
+    <div><button type="button" class="btn sm" data-a="invLineAdd">Add line</button></div></div>
+  <div class="grid2"><label class="field"><span>Discount (${h(b.currency||'B$')})</span><input class="input mono" name="discount" id="inv-disc" type="number" min="0" step="0.01" value="${inv.discount||''}" placeholder="0.00"></label>
+  <div class="field"><span>Totals</span><div id="inv-totals" class="small" style="line-height:1.7"></div></div></div>
+  <label class="field"><span>Notes (optional)</span><textarea class="input" name="notes" rows="2" placeholder="Shown on the invoice">${h(inv.notes||'')}</textarea></label>
+  <p class="form-err"></p><div class="modal-actions"><span class="grow"></span><button type="button" class="btn" data-a="closeModal">Cancel</button><button class="btn primary">Save invoice</button></div></form>`,'wide');
+  UI.invEdit=inv;invTotals()}
+function invReadLines(){return[...document.querySelectorAll('#inv-lines tr')].map(tr=>({name:tr.querySelector('[name=ln-name]').value.trim(),qty:Math.max(1,parseInt(tr.querySelector('[name=ln-qty]').value,10)||1),price:r2(parseFloat(tr.querySelector('[name=ln-price]').value)||0)}))}
+function invTotals(){const el=document.getElementById('inv-totals'),b=biz(UI.ownerBiz);if(!el||!b)return;
+  const lines=invReadLines().filter(l=>l.name),c=invCalc(b,{lines,discount:parseFloat(document.getElementById('inv-disc').value)||0});
+  el.innerHTML=`Subtotal ${money(c.sub,b)}${c.disc?`<br>Discount −${money(c.disc,b)}`:''}<br>VAT ${b.taxRate||0}%${b.taxIncluded?' incl.':''} ${money(c.tax,b)}<br><b>Total ${money(c.total,b)}</b>`}
+
+/* view */
+function invDocHTML(b,inv){const cf=rcfg(b),c=invCalc(b,inv),bt=inv.billTo||{};
+  return`<div class="inv-doc"><div class="inv-top"><div>${b.logo&&cf.showLogo?`<img src="${b.logo}" alt="" class="inv-logo">`:''}<b>${h(b.name)}</b>${rcptHead(b,cf).map(x=>`<div>${h(x)}</div>`).join('')}</div>
+  <div class="inv-meta"><div class="inv-title">INVOICE</div><div><span>Invoice</span><b>${h(inv.no)}</b></div><div><span>Date</span>${fmtDate(inv.date)}</div>${inv.due?`<div><span>Due</span>${fmtDate(inv.due)}</div>`:''}<div>${invPill(inv)}</div></div></div>
+  <div class="inv-bill"><span class="eyebrow">Bill to</span><b>${h(bt.name||'')}</b>${bt.address?`<div>${h(bt.address)}</div>`:''}${bt.phone?`<div>${h(bt.phone)}</div>`:''}${bt.email?`<div>${h(bt.email)}</div>`:''}</div>
+  <table class="tbl"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
+  ${(inv.lines||[]).map(l=>`<tr><td>${h(l.name)}</td><td class="num mono">${l.qty}</td><td class="num mono">${money(l.price,b)}</td><td class="num mono">${money(r2(l.qty*l.price),b)}</td></tr>`).join('')}</tbody></table>
+  <div class="inv-sum"><div><span>Subtotal</span><span class="mono">${money(c.sub,b)}</span></div>${c.disc?`<div><span>Discount</span><span class="mono">−${money(c.disc,b)}</span></div>`:''}
+  <div><span>VAT ${b.taxRate||0}%${b.taxIncluded?' (included)':''}</span><span class="mono">${money(c.tax,b)}</span></div><div class="tot"><span>Total</span><span class="mono">${money(c.total,b)}</span></div>
+  ${inv.status==='paid'?`<div><span>Paid ${inv.paidAt?fmtDate(inv.paidAt):''}${inv.paidMethod?' · '+h(inv.paidMethod):''}</span><span class="mono">${money(c.total,b)}</span></div><div class="tot"><span>Balance due</span><span class="mono">${money(0,b)}</span></div>`:''}</div>
+  ${inv.notes?`<p class="inv-note">${h(inv.notes)}</p>`:''}${cf.invoicePay?`<div class="inv-note"><span class="eyebrow">How to pay</span><div style="white-space:pre-line">${h(cf.invoicePay)}</div></div>`:''}</div>`}
+function invView(b,inv){const st=invState(inv),done=st==='paid'||st==='void';
+  openModal(`${modalHead(h(inv.no),h(inv.billTo&&inv.billTo.name||''))}<div class="inv-wrap">${invDocHTML(b,inv)}</div>
+  <div class="inv-actions"><button class="btn" data-a="invPdf" data-id="${inv.id}">Download PDF</button><button class="btn" data-a="invEmail" data-id="${inv.id}">Email</button><button class="btn" data-a="invWa" data-id="${inv.id}">WhatsApp</button>
+  ${done?'':`<button class="btn primary" data-a="invPaidAsk" data-id="${inv.id}">Mark paid</button><button class="btn ghost" data-a="invEdit" data-id="${inv.id}">Edit</button>`}
+  ${st==='draft'?`<button class="btn ghost danger" data-a="invDelAsk" data-id="${inv.id}">Delete</button>`:st==='paid'||st==='void'?'':`<button class="btn ghost danger" data-a="invVoidAsk" data-id="${inv.id}">Void</button>`}</div>`,'wide')}
+
+/* PDF (jsPDF, loaded the first time it's needed) */
+let JSPDF=null;
+function loadJsPdf(){if(JSPDF)return Promise.resolve(JSPDF);return new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+  s.onload=()=>{JSPDF=window.jspdf&&window.jspdf.jsPDF;JSPDF?res(JSPDF):rej(new Error('Couldn’t load the PDF maker.'))};s.onerror=()=>rej(new Error('Couldn’t load the PDF maker. Check your internet connection.'));document.head.appendChild(s)})}
+function imgSize(url){return new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.onerror=()=>r(null);i.src=url})}
+async function invPdf(b,inv){const J=await loadJsPdf(),d=new J({unit:'mm',format:'a4'}),cf=rcfg(b),c=invCalc(b,inv),cur=b.currency||'B$',W=210,M=16;
+  const amt=n=>(n<0?'-':'')+cur+n2(Math.abs(n));let y=M;
+  const ink=[19,34,43],mut=[96,110,120],acc=[10,122,114];
+  // business block (left)
+  if(cf.showLogo&&b.logo){const sz=await imgSize(b.logo);if(sz){const s=Math.min(42/sz[0],24/sz[1]);try{d.addImage(b.logo,b.logo.startsWith('data:image/jp')?'JPEG':'PNG',M,y,sz[0]*s,sz[1]*s);y+=sz[1]*s+4}catch(e){}}}
+  d.setFont('helvetica','bold');d.setFontSize(13);d.setTextColor(...ink);d.text(b.name,M,y+4);y+=9;
+  d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(...mut);for(const l of rcptHead(b,cf)){d.text(l,M,y);y+=4.6}
+  // invoice block (right)
+  let ry=M+4;d.setFont('helvetica','bold');d.setFontSize(24);d.setTextColor(...acc);d.text('INVOICE',W-M,ry+4,{align:'right'});ry+=13;
+  d.setFontSize(10);const meta=[['Invoice',inv.no],['Date',fmtDate(inv.date)]];if(inv.due)meta.push(['Due',fmtDate(inv.due)]);if(inv.status==='paid')meta.push(['Status','PAID']);
+  for(const[k,v]of meta){d.setFont('helvetica','normal');d.setTextColor(...mut);d.text(k,W-M-46,ry);d.setFont('helvetica','bold');d.setTextColor(...ink);d.text(String(v),W-M,ry,{align:'right'});ry+=5.6}
+  y=Math.max(y,ry)+6;
+  // bill to
+  const bt=inv.billTo||{};d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(...mut);d.text('BILL TO',M,y);y+=5;
+  d.setFontSize(11);d.setTextColor(...ink);d.text(bt.name||'',M,y);y+=5;d.setFont('helvetica','normal');d.setFontSize(9.5);d.setTextColor(...mut);
+  for(const l of[bt.address,bt.phone,bt.email].filter(Boolean)){d.text(l,M,y);y+=4.6}y+=5;
+  // items table
+  const cx=[M,W-M-66,W-M-34,W-M];const head=()=>{d.setFillColor(237,241,242);d.rect(M,y-4.6,W-2*M,7,'F');d.setFont('helvetica','bold');d.setFontSize(9);d.setTextColor(...mut);
+    d.text('ITEM',cx[0]+2,y);d.text('QTY',cx[1],y,{align:'right'});d.text('PRICE',cx[2],y,{align:'right'});d.text('AMOUNT',cx[3]-2,y,{align:'right'});y+=8};
+  head();d.setFontSize(10);
+  for(const l of inv.lines||[]){const name=d.splitTextToSize(l.name,cx[1]-cx[0]-14);if(y+name.length*4.8>270){d.addPage();y=M+6;head();d.setFontSize(10)}
+    d.setFont('helvetica','normal');d.setTextColor(...ink);d.text(name,cx[0]+2,y);d.text(String(l.qty),cx[1],y,{align:'right'});d.text(amt(l.price),cx[2],y,{align:'right'});d.text(amt(r2(l.qty*l.price)),cx[3]-2,y,{align:'right'});
+    y+=name.length*4.8+2.4;d.setDrawColor(222,228,231);d.line(M,y-3.4,W-M,y-3.4)}
+  // totals
+  y+=3;const tot=[['Subtotal',amt(c.sub)]];if(c.disc)tot.push(['Discount','-'+amt(c.disc)]);tot.push([`VAT ${b.taxRate||0}%${b.taxIncluded?' (incl.)':''}`,amt(c.tax)]);
+  if(y>245){d.addPage();y=M+6}
+  for(const[k,v]of tot){d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(...mut);d.text(k,W-M-60,y);d.setTextColor(...ink);d.text(v,W-M-2,y,{align:'right'});y+=5.6}
+  d.setFillColor(...acc);d.rect(W-M-64,y-4.4,64,8.4,'F');d.setFont('helvetica','bold');d.setFontSize(11.5);d.setTextColor(255,255,255);
+  d.text(inv.status==='paid'?'Total paid':'Total due',W-M-60,y+1.2);d.text(amt(c.total),W-M-2,y+1.2,{align:'right'});y+=14;
+  // notes & how to pay
+  d.setTextColor(...ink);for(const[t,body]of[['NOTES',inv.notes],['HOW TO PAY',cf.invoicePay]]){if(!body)continue;const ls=d.splitTextToSize(body,W-2*M);if(y+ls.length*4.6+8>285){d.addPage();y=M+6}
+    d.setFont('helvetica','bold');d.setFontSize(8.5);d.setTextColor(...mut);d.text(t,M,y);y+=5;d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(...ink);d.text(ls,M,y);y+=ls.length*4.6+5}
+  if(b.receiptFooter){d.setFont('helvetica','normal');d.setFontSize(9);d.setTextColor(...mut);d.text(b.receiptFooter,W/2,290,{align:'center'})}
+  return d.output('blob')}
+function dlBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function blobB64(blob){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)})}
+function waNumber(p){let d=String(p||'').replace(/\D/g,'');if(d.length===7)d='1242'+d;else if(d.length===10)d='1'+d;return d.length>=11?d:''}
+function invMsg(b,inv){const c=invCalc(b,inv);return`Hi ${((inv.billTo&&inv.billTo.name)||'').split(' ')[0]||'there'}, here is invoice ${inv.no} from ${b.name} for ${money(c.total,b)}${inv.due&&inv.status!=='paid'?`, due ${fmtDate(inv.due)}`:''}. Thank you!`}
+function invMarkSent(b,inv,how){if(inv.status==='draft'){inv.status='sent';inv.sentAt=new Date().toISOString()}inv.sentVia=how;save()}
+
+Object.assign(A,{
+  invNew(){const b=biz(UI.ownerBiz),t=todayStr();invEditor(b,{_new:true,id:uid(),no:nextInvNo(b),date:t,due:addDays(t,14),lines:[{name:'',qty:1,price:0}],discount:0,status:'draft',billTo:{}})},
+  invOpen(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(inv)invView(b,inv)},
+  invEdit(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(inv)invEditor(b,JSON.parse(JSON.stringify(inv)))},
+  invLineAdd(){const tb=document.getElementById('inv-lines');if(!tb)return;tb.insertAdjacentHTML('beforeend',invLineRow({name:'',qty:1,price:0},tb.children.length));const n=tb.lastElementChild.querySelector('input');n&&n.focus()},
+  invLineDel(t){const tr=t.closest('tr');if(tr&&tr.parentNode.children.length>1)tr.remove();else if(tr)tr.querySelectorAll('input').forEach(i=>i.value=i.name==='ln-qty'?1:i.name==='ln-price'?0:'');invTotals()},
+  async invPdf(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;t.disabled=true;
+    try{dlBlob(await invPdf(b,inv),invFile(b,inv));toast('PDF downloaded.')}catch(e){toast(errMsg(e))}t.disabled=false},
+  async invWa(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;t.disabled=true;
+    try{const blob=await invPdf(b,inv),file=new File([blob],invFile(b,inv),{type:'application/pdf'}),msg=invMsg(b,inv);
+      if(navigator.canShare&&navigator.canShare({files:[file]})&&/Android|iPhone|iPad/i.test(navigator.userAgent)){
+        try{await navigator.share({files:[file],text:msg,title:inv.no});invMarkSent(b,inv,'whatsapp');toast('Shared. Pick WhatsApp in the list if you haven’t already.')}catch(e){if(e&&e.name!=='AbortError')throw e}}
+      else{const n=waNumber(inv.billTo&&inv.billTo.phone);dlBlob(blob,file.name);window.open(`https://wa.me/${n}?text=${encodeURIComponent(msg)}`,'_blank','noopener');invMarkSent(b,inv,'whatsapp');
+        toast(n?'PDF downloaded. WhatsApp is opening — attach the PDF to the chat.':'PDF downloaded. Add a phone number to the invoice to open the customer’s chat directly.')}
+      render();invView(b,inv)}catch(e){toast(errMsg(e))}t.disabled=false},
+  invEmail(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;
+    openModal(`${modalHead('Email '+h(inv.no),'The PDF is attached automatically.')}<form data-form="invEmail" novalidate style="display:flex;flex-direction:column;gap:14px"><input type="hidden" name="id" value="${inv.id}">
+    <label class="field"><span>To</span><input class="input" name="to" id="ie-to" type="email" required value="${h(inv.billTo&&inv.billTo.email||'')}"></label>
+    <label class="field"><span>Subject</span><input class="input" name="subject" value="${h('Invoice '+inv.no+' from '+b.name)}"></label>
+    <label class="field"><span>Message</span><textarea class="input" name="message" rows="4">${h(invMsg(b,inv))}</textarea></label>
+    <p class="form-err"></p><div class="modal-actions"><span class="grow"></span><button type="button" class="btn" data-a="invOpen" data-id="${inv.id}">Back</button><button class="btn primary">Send email</button></div></form>`)},
+  invPaidAsk(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;
+    openModal(`${modalHead('Mark '+h(inv.no)+' paid',money(invCalc(b,inv).total,b)+' will be recorded as a sale.')}<form data-form="invPaid" novalidate style="display:flex;flex-direction:column;gap:14px"><input type="hidden" name="id" value="${inv.id}">
+    <label class="field"><span>How did they pay?</span><select class="input" name="method">${INV_PAY.map(m=>`<option>${m}</option>`).join('')}</select></label>
+    <label class="field"><span>Date paid</span><input class="input" name="date" type="date" value="${todayStr()}"></label>
+    <p class="form-err"></p><div class="modal-actions"><span class="grow"></span><button type="button" class="btn" data-a="invOpen" data-id="${inv.id}">Back</button><button class="btn primary">Mark paid</button></div></form>`,'sm')},
+  invVoidAsk(t){openModal(`${modalHead('Void this invoice?','It stays in your list marked Void, and can’t be paid or edited.')}<div class="modal-actions"><span class="grow"></span><button class="btn" data-a="invOpen" data-id="${h(t.dataset.id)}">Back</button><button class="btn danger" data-a="invVoid" data-id="${h(t.dataset.id)}">Void invoice</button></div>`,'sm')},
+  invVoid(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;inv.status='void';inv.voidAt=new Date().toISOString();save();closeModal();render();toast(inv.no+' voided.')},
+  invDelAsk(t){openModal(`${modalHead('Delete this draft?','This can’t be undone.')}<div class="modal-actions"><span class="grow"></span><button class="btn" data-a="invOpen" data-id="${h(t.dataset.id)}">Back</button><button class="btn danger" data-a="invDel" data-id="${h(t.dataset.id)}">Delete draft</button></div>`,'sm')},
+  invDel(t){const b=biz(UI.ownerBiz);b.invoices=invList(b).filter(x=>x.id!==t.dataset.id);save();closeModal();render();toast('Draft deleted.')}});
+Object.assign(F,{
+  invSave(f,d){const b=biz(UI.ownerBiz),inv=UI.invEdit;if(!inv)return;const lines=invReadLines().filter(l=>l.name);
+    const name=String(d.get('name')).trim();if(!name)return formErr(f,'Enter who the invoice is for.');if(!lines.length)return formErr(f,'Add at least one item.');
+    const email=String(d.get('email')).trim();if(email&&!/^\S+@\S+\.\S+$/.test(email))return formErr(f,'That email doesn’t look right.');
+    Object.assign(inv,{customerId:d.get('cust')||null,billTo:{name,email,phone:String(d.get('phone')).trim(),address:String(d.get('addr')).trim()},date:d.get('date')||todayStr(),due:d.get('due')||'',
+      lines:lines.map(l=>{const it=b.items.find(i=>i.name.toLowerCase()===l.name.toLowerCase());return{itemId:it?it.id:null,name:l.name,qty:l.qty,price:l.price,cost:it?(it.cost||0):0,mods:[]}}),
+      discount:r2(Math.max(0,parseFloat(d.get('discount'))||0)),notes:String(d.get('notes')||'').trim()});
+    // new customer? add them so they're in Customers too
+    if(!inv.customerId&&(email||inv.billTo.phone)){const c={id:uid(),name,email,phone:inv.billTo.phone,address:inv.billTo.address,code:'',note:'Added from an invoice',points:0,createdAt:todayStr()};(b.customers||(b.customers=[])).push(c);inv.customerId=c.id}
+    const isNew=inv._new;delete inv._new;const L=invList(b),k=L.findIndex(x=>x.id===inv.id);if(k>=0)L[k]=inv;else L.push(inv);UI.invEdit=null;
+    save();render();invView(b,inv);toast(isNew?inv.no+' saved.':'Invoice updated.')},
+  async invEmail(f,d){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===d.get('id'));if(!inv)return;const to=String(d.get('to')).trim();
+    if(!/^\S+@\S+\.\S+$/.test(to))return formErr(f,'Enter the customer’s email address.');const btn=f.querySelector('button.primary');btn.disabled=true;btn.textContent='Sending…';
+    try{const blob=await invPdf(b,inv),pdf=await blobB64(blob),cf=rcfg(b),{data:{session}}=await sb.auth.getSession();
+      const r=await fetch(SB_URL+'/functions/v1/send-invoice',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(session&&session.access_token)},
+        body:JSON.stringify({business:b.id,to,subject:String(d.get('subject')||'').trim()||'Invoice '+inv.no,message:String(d.get('message')||''),filename:invFile(b,inv),pdf,fromName:b.name,replyTo:cf.email||b.email||''})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok){btn.disabled=false;btn.textContent='Send email';
+        if(j.error==='not_setup')return formErr(f,'Email sending isn’t switched on yet. Use Download PDF and attach it to an email for now.');return formErr(f,j.error||'The email couldn’t be sent. Try again.')}
+      if(!inv.billTo.email){inv.billTo.email=to}invMarkSent(b,inv,'email');render();invView(b,inv);toast('Invoice emailed to '+to+'.')}
+    catch(e){btn.disabled=false;btn.textContent='Send email';formErr(f,isNetErr(e)?'No internet connection. Try again when you’re online.':errMsg(e))}},
+  invPaid(f,d){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===d.get('id'));if(!inv||inv.status==='paid')return;const c=invCalc(b,inv),method=String(d.get('method')||'Other'),day=d.get('date')||todayStr();
+    const at=day===todayStr()?new Date().toISOString():new Date(parseYmd(day).getTime()+12*36e5).toISOString();
+    const r={id:'inv:'+inv.id,no:inv.no,at,empId:null,lines:inv.lines.map(l=>({itemId:l.itemId||null,name:l.name,qty:l.qty,price:l.price,cost:l.cost||0,mods:[]})),discount:inv.discount>0?{type:'amt',value:inv.discount}:null,disc:c.disc,pts:0,
+      sub:c.sub,tax:c.tax,total:c.total,taxRate:b.taxRate,method:method==='Cash'?'cash':method==='Card'?'card':'other',payMethod:method,tendered:c.total,change:0,refunded:false,refundAt:null,refundBy:null,ageCheckedBy:null,ticketName:'Invoice '+inv.no,customerId:inv.customerId||null,pointsEarned:0,source:'Invoice'};
+    b.receipts.push(r);for(const l of r.lines){const it=itemById(b,l.itemId);if(it&&it.track)it.stock-=l.qty}
+    queue({op:'rpc',fn:'complete_sale',args:{p_business:b.id,p_receipt:r}});
+    Object.assign(inv,{status:'paid',paidAt:at,paidMethod:method,receiptId:r.id});save();render();invView(b,inv);toast(inv.no+' marked paid and recorded as a sale.')}});
+document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest('#inv-form'))return;
+  if(t.name==='ln-name'){const b=biz(UI.ownerBiz),it=b&&b.items.find(i=>i.name.toLowerCase()===t.value.trim().toLowerCase());if(it){const p=t.closest('tr').querySelector('[name=ln-price]');if(p&&!(parseFloat(p.value)>0))p.value=it.price}}
+  invTotals()});
+document.addEventListener('change',e=>{const t=e.target;if(t.id!=='inv-cust')return;const b=biz(UI.ownerBiz),c=b&&cust(b,t.value);
+  const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||''};if(c){set('inv-name',c.name);set('inv-email',c.email);set('inv-phone',c.phone);set('inv-addr',c.address)}});
+
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const fn=A[t.dataset.a];if(fn){e.preventDefault();fn(t,e)}});
 document.addEventListener('submit',e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();const fn=F[f.dataset.form];if(fn)fn(f,new FormData(f))});
