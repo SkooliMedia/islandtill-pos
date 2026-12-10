@@ -397,6 +397,7 @@ button.list-row{cursor:pointer}button.list-row:hover{background:var(--surface-2)
 .inv-actions{display:flex;flex-wrap:wrap;gap:8px}
 .inv-lines td{padding:4px 4px}.inv-lines .input{min-height:38px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:560px){.grid2{grid-template-columns:1fr}}
+.mod-opt.mo-open{grid-column:1/-1}.mod-opt .mo-p{display:flex;align-items:center;gap:6px;margin-left:auto;flex:none}.mod-opt .mo-p[hidden]{display:none}.mod-opt .mo-p .input{width:110px;min-height:38px;padding:.4rem .6rem}
 .logo-pick.checker{background-color:#fff;background-image:linear-gradient(45deg,#e6e9ef 25%,transparent 25%,transparent 75%,#e6e9ef 75%),linear-gradient(45deg,#e6e9ef 25%,transparent 25%,transparent 75%,#e6e9ef 75%);background-size:16px 16px;background-position:0 0,8px 8px}
 .code{background:var(--surface-2);border-radius:8px;padding:12px;overflow-x:auto;font:500 .8rem/1.5 var(--f-mono);white-space:pre;margin:0;user-select:all}
 #new-key{white-space:pre-wrap;word-break:break-all}
@@ -1227,15 +1228,18 @@ function modEditModal(b,id){
     <div class="modal-actions span2">${id?`<button type="button" class="btn danger" data-a="modDel" data-id="${id}">Delete</button>`:''}<span class="grow"></span><button type="button" class="btn" data-a="closeModal">Cancel</button><button class="btn primary">${id?'Save changes':'Add modifier set'}</button></div></form>`,'wide');
 }
 function itemSets(b,it){return(it.modifierIds||[]).map(id=>b.modifiers.find(m=>m.id===id)).filter(m=>m&&m.options.length)}
-function modPick(b,it,form){const d=new FormData(form),out=[];for(const s of itemSets(b,it))for(const oid of d.getAll('m_'+s.id)){const o=s.options.find(x=>x.id===oid);if(o)out.push({id:o.id,name:o.name,price:o.price})}return out}
+function modPick(b,it,form){const d=new FormData(form),out=[];for(const s of itemSets(b,it))for(const oid of d.getAll('m_'+s.id)){const o=s.options.find(x=>x.id===oid);if(!o)continue;
+  if(o.price>0)out.push({id:o.id,name:o.name,price:o.price});else{const v=d.get('p_'+o.id),p=v===null||v===''?0:r2(Math.max(0,parseFloat(v)||0));out.push({id:o.id,name:o.name,price:p,typed:v!==null&&v!=='',open:true})}}return out}
 function modModal(b,it,sets){
   UI.modItem=it.id;const base=r2(it.price+sets.filter(s=>s.mode==='one').reduce((a,s)=>a+s.options[0].price,0));
-  openModal(`${modalHead(h(it.name),money(it.price,b)+' before options')}<form data-form="mods" class="mod-form" novalidate>
-    ${sets.map(s=>`<fieldset class="mod-set"><legend><b>${h(s.name)}</b><span class="muted small">${s.mode==='one'?'Pick one':'Pick any'}</span></legend><div class="mod-opts">${s.options.map((o,i)=>`<label class="mod-opt"><input type="${s.mode==='one'?'radio':'checkbox'}" name="m_${s.id}" value="${o.id}" ${s.mode==='one'&&i===0?'checked':''}><span class="mo-n">${h(o.name)}</span><span class="mono muted small">${o.price?'+'+n2(o.price):''}</span></label>`).join('')}</div></fieldset>`).join('')}
-    <button class="btn primary block xl" style="justify-content:space-between"><span>Add to ticket</span><span class="mono" id="mod-total">${money(base,b)}</span></button></form>`);
+  openModal(`${modalHead(h(it.name),it.price>0?money(it.price,b)+' before options':'Pick an option. Type a price where there isn’t one.')}<form data-form="mods" class="mod-form" novalidate>
+    ${sets.map(s=>`<fieldset class="mod-set"><legend><b>${h(s.name)}</b><span class="muted small">${s.mode==='one'?'Pick one':'Pick any'}</span></legend><div class="mod-opts">${s.options.map((o,i)=>`<label class="mod-opt${o.price>0?'':' mo-open'}"><input type="${s.mode==='one'?'radio':'checkbox'}" name="m_${s.id}" value="${o.id}" ${s.mode==='one'&&i===0?'checked':''}><span class="mo-n">${h(o.name)}</span>${o.price>0?`<span class="mono muted small">+${n2(o.price)}</span>`:`<span class="mo-p"><span class="muted small">${h(b.currency)}</span><input class="input mono" name="p_${o.id}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Price" aria-label="Price for ${h(o.name)}"></span>`}</label>`).join('')}</div></fieldset>`).join('')}
+    <p class="form-err"></p><button class="btn primary block xl" style="justify-content:space-between"><span>Add to ticket</span><span class="mono" id="mod-total">${money(base,b)}</span></button></form>`);
+  const f=document.querySelector('form[data-form="mods"]');if(f)updateModTotal(f);
 }
-function updateModTotal(f){const b=biz(UI.posBiz),it=itemById(b,UI.modItem);if(!it)return;document.getElementById('mod-total').textContent=money(r2((UI.varPrice&&UI.varPrice.id===it.id?UI.varPrice.price:it.price)+modPick(b,it,f).reduce((a,o)=>a+o.price,0)),b)}
-function pushLine(it,mods){const base=UI.varPrice&&UI.varPrice.id===it.id?UI.varPrice.price:it.price;UI.varPrice=null;const key=mods.map(m=>m.id).join(',')+(base!==it.price?'@'+base:'');const ex=UI.ticket.lines.find(l=>l.itemId===it.id&&!l.saved&&(l.modKey||'')===key);
+function updateModTotal(f){const b=biz(UI.posBiz),it=itemById(b,UI.modItem);if(!it)return;const er=f.querySelector('.form-err');if(er)er.textContent='';
+  f.querySelectorAll('.mo-open').forEach(l=>{const on=l.querySelector('input[type=radio],input[type=checkbox]').checked,p=l.querySelector('.mo-p');if(p){p.hidden=!on;const i=p.querySelector('input');i.disabled=!on}});document.getElementById('mod-total').textContent=money(r2((UI.varPrice&&UI.varPrice.id===it.id?UI.varPrice.price:it.price)+modPick(b,it,f).reduce((a,o)=>a+o.price,0)),b)}
+function pushLine(it,mods){const base=UI.varPrice&&UI.varPrice.id===it.id?UI.varPrice.price:it.price;UI.varPrice=null;const key=mods.map(m=>m.id+(m.open?'='+m.price:'')).join(',')+(base!==it.price?'@'+base:'');const ex=UI.ticket.lines.find(l=>l.itemId===it.id&&!l.saved&&(l.modKey||'')===key);
   if(ex)ex.qty++;else UI.ticket.lines.push({itemId:it.id,name:it.name,qty:1,price:r2(base+mods.reduce((a,m)=>a+m.price,0)),cost:it.cost,mods:mods.map(m=>({name:m.name,price:m.price})),modKey:key,saved:false});renderTicket()}
 
 function ownerEmployees(b){
@@ -1430,7 +1434,7 @@ const A={
   pinKey(t){UI.pinErr='';UI.pin=padKey(UI.pin,t.dataset.k);if(UI.pin.length===4)return submitPin();render()},
   lockPos(){UI.emp=null;UI.pin='';UI.pinErr='';UI.pinMode='in';UI.ticketOpen=false;render()},
   cat(t){UI.cat=t.dataset.id;if(UI.q){UI.q='';const si=document.getElementById('pos-search');if(si)si.value=''}{const cs=document.getElementById('cat-select');if(cs)cs.value=UI.cat}renderGrid();const g=document.getElementById('grid');if(g)g.scrollTop=0},
-  addItem(t){const b=biz(UI.posBiz),it=itemById(b,t.dataset.id);if(!it)return;if(!(it.price>0)&&!t.dataset.priced)return varPriceModal(b,it);const sets=itemSets(b,it);if(sets.length)return modModal(b,it,sets);pushLine(it,[])},
+  addItem(t){const b=biz(UI.posBiz),it=itemById(b,t.dataset.id);if(!it)return;const sets=itemSets(b,it);if(sets.length)return modModal(b,it,sets);if(!(it.price>0)&&!t.dataset.priced)return varPriceModal(b,it);pushLine(it,[])},
   qty(t){const i=+t.dataset.i,d=+t.dataset.d,l=UI.ticket.lines[i];if(!l)return;
     if(d>0){l.qty++;return renderTicket()}
     const dec=()=>{l.qty--;if(l.qty<=0)UI.ticket.lines.splice(UI.ticket.lines.indexOf(l),1);renderTicket()};
@@ -1593,7 +1597,9 @@ const F={
     UI.ticket.redeem=v;closeModal();renderTicket()},
   pointsAdj(f,d){const b=biz(UI.ownerBiz),c=cust(b,d.get('id')),v=parseFloat(d.get('v'));if(!(v>=0))return formErr(f,'Enter a balance of zero or more.');
     c.points=r2(v);save();counterSet(b,'customer',c.id,c.points);flush();render();custDetail(b,c.id);toast('Points balance updated')},
-  mods(f){const b=biz(UI.posBiz),it=itemById(b,UI.modItem);if(!it)return closeModal();pushLine(it,modPick(b,it,f));closeModal()},
+  mods(f){const b=biz(UI.posBiz),it=itemById(b,UI.modItem);if(!it)return closeModal();const ms=modPick(b,it,f),base=UI.varPrice&&UI.varPrice.id===it.id?UI.varPrice.price:it.price;
+    const need=ms.find(m=>m.open&&!m.typed);if(need&&!(base>0)&&r2(ms.reduce((a,m)=>a+m.price,0))<=0){const i=f.querySelector(`input[name="p_${need.id}"]`);if(i)i.focus();return formErr(f,'Type the price for '+need.name+'.')}
+    pushLine(it,ms);closeModal()},
   modSet(f,d){const b=biz(UI.ownerBiz),id=d.get('id'),name=String(d.get('name')).trim();if(!name)return formErr(f,'Give the modifier set a name.');
     const ids=d.getAll('opt_id'),names=d.getAll('opt_name'),prices=d.getAll('opt_price'),options=[];
     names.forEach((n,i)=>{n=String(n).trim();if(n)options.push({id:ids[i]||uid(),name:n,price:r2(parseFloat(prices[i])||0)})});
