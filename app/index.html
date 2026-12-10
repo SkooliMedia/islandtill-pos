@@ -587,7 +587,7 @@ function bizFromRow(r,b){b=b||emptyBiz();b.id=r.id;for(const[k,c]of Object.entri
 function bizRow(b){const r={id:b.id};for(const[k,c]of Object.entries(BIZ_MAP))r[c]=b[k];return r}
 function upsertBizRow(r){let b=biz(r.id);if(b)bizFromRow(r,b);else{b=bizFromRow(r);S.businesses.push(b)}return b}
 function docOf(kind,o){const d=Object.assign({},o);if(COUNTER[kind])delete d[COUNTER[kind]];return d}
-function fromRow(r){const o=Object.assign({},r.data);if(COUNTER[r.kind])o[COUNTER[r.kind]]=Number(r.counter)||0;return o}
+function fromRow(r){const o=Object.assign({},r.data);o.id=String(o.id==null||o.id===''?r.id:o.id);if(COUNTER[r.kind])o[COUNTER[r.kind]]=Number(r.counter)||0;return o}
 function mapPay(r){return{id:r.id,bizId:r.business_id,amount:Number(r.amount),months:r.months,method:r.method,ref:r.ref,date:r.paid_on,from:r.period_from,to:r.period_to}}
 function setPayments(bizId,rows){S.platform.payments=S.platform.payments.filter(p=>bizId&&p.bizId!==bizId).concat(rows.map(mapPay))}
 function normalizeBiz(b){b.items.forEach(i=>{i.modifierIds=i.modifierIds||[];i.stock=Number(i.stock)||0});b.customers.forEach(c=>c.points=Number(c.points)||0);
@@ -779,7 +779,7 @@ function calcTicket(lines,discount,b,redeem){
   if(b.taxIncluded){total=base;tax=r2(base-base/(1+rate))}else{tax=r2(base*rate);total=r2(base+tax)}
   return{sub,disc,pts,tax,total};
 }
-function cust(b,id){return id?(b.customers||[]).find(c=>c.id===id):null}
+function cust(b,id){if(id==null||id==='')return null;id=String(id);return(b.customers||[]).find(c=>String(c.id)===id)||null}
 function custStats(b){const m={};for(const c of b.customers||[]){if(c.prevVisits||c.prevSpent||c.prevLast)m[c.id]={visits:+c.prevVisits||0,spent:+c.prevSpent||0,first:c.prevFirst||c.prevLast||null,last:c.prevLast||c.prevFirst||null}}for(const r of b.receipts){if(!r.customerId||r.refunded)continue;const s=m[r.customerId]||(m[r.customerId]={visits:0,spent:0,first:r.at,last:r.at});s.visits++;s.spent+=r.total;if(!s.first||r.at<s.first)s.first=r.at;if(!s.last||r.at>s.last)s.last=r.at}return m}
 function pts(n){return n2(n||0)}
 function curBiz(){return biz(onPOS()?UI.posBiz:UI.ownerBiz)}
@@ -1070,7 +1070,7 @@ function viewOwner(){
   if(!b._loaded){ensureLoaded(b.id);return loadingView('Loading '+b.name+'…')}
   const st=subStatus(b);
   if(st.locked&&!IS_ADMIN)return lockScreen(b,'owner');
-  const tabs=[['dashboard','Dashboard'],['receipts','Receipts'],['invoices','Invoices',invList(b).filter(i=>['sent','overdue'].includes(invState(i))).length||null],['customers','Customers',(b.customers||[]).length],['items','Items',b.items.length],['modifiers','Modifiers',(b.modifiers||[]).length],['employees','Employees',b.employees.filter(e=>e.active).length],['clock','Time clock'],['cashouts','Shifts'],['receiptsetup','Receipt setup'],['connections','Connections'],['subscription','Subscription'],['settings','Settings']];
+  const tabs=[['dashboard','Dashboard'],['receipts','Receipts'],...(INVOICES_ON?[['invoices','Invoices',invList(b).filter(i=>['sent','overdue'].includes(invState(i))).length||null]]:[]),['customers','Customers',(b.customers||[]).length],['items','Items',b.items.length],['modifiers','Modifiers',(b.modifiers||[]).length],['employees','Employees',b.employees.filter(e=>e.active).length],['clock','Time clock'],['cashouts','Shifts'],['receiptsetup','Receipt setup'],['connections','Connections'],['subscription','Subscription'],['settings','Settings']];
   if(!isOwnerOf(b)){for(let k=tabs.length-1;k>=0;k--)if(OWNER_ONLY.includes(tabs[k][0]))tabs.splice(k,1);if(OWNER_ONLY.includes(UI.ownerTab))UI.ownerTab='dashboard'}
   let banner='';
   if(st.key==='grace')banner=`<div class="banner warn gut"><b>Payment overdue.</b> Your ${h(plan(b.planId).name)} plan was due ${fmtDate(b.paidThrough)}. Access pauses on ${fmtDate(addDays(b.paidThrough,S.platform.graceDays+1))}. <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
@@ -1170,7 +1170,7 @@ function custFormModal(b,id,ctx){
 }
 function custListHTML(b,q){q=q.trim().toLowerCase();const st=custStats(b);
   const list=b.customers.filter(c=>!q||[c.name,c.phone,c.email,c.code].join(' ').toLowerCase().includes(q)).sort((a,c)=>((st[c.id]||{}).last||'')<((st[a.id]||{}).last||'')?-1:1).slice(0,30);
-  return list.length?list.map(c=>`<button class="list-row" data-a="custPick" data-id="${c.id}"><span class="avatar sm">${initials(c.name)}</span><span class="grow"><b>${h(c.name)}</b><span class="sub muted small">${h([c.phone,c.email].filter(Boolean).join(' · ')||'No contact details')}</span></span>${b.loyaltyPct>0?`<span class="mono small">${pts(c.points)} pts</span>`:''}</button>`).join(''):`<p class="empty">No customer matches “${h(q)}”.</p>`}
+  return list.length?list.map(c=>`<button class="list-row" data-a="custPick" data-id="${h(c.id)}"><span class="avatar sm">${initials(c.name)}</span><span class="grow"><b>${h(c.name)}</b><span class="sub muted small">${h([c.phone,c.email].filter(Boolean).join(' · ')||'No contact details')}</span></span>${b.loyaltyPct>0?`<span class="mono small">${pts(c.points)} pts</span>`:''}</button>`).join(''):`<p class="empty">No customer matches “${h(q)}”.</p>`}
 function custPickModal(b){
   openModal(`${modalHead('Add customer to sale')}<input id="cust-q" class="input" type="search" placeholder="Search name, phone, email or code" autofocus aria-label="Search customers" autocomplete="off">
   <div class="list-rows" id="cust-list" style="max-height:320px;overflow:auto">${custListHTML(b,'')}</div>
@@ -1490,7 +1490,7 @@ const A={
   catManage(){catModal(biz(UI.ownerBiz))},
   /* customers */
   custPickAsk(){custPickModal(biz(UI.posBiz))},
-  custPick(t){UI.ticket.customerId=t.dataset.id;UI.ticket.redeem=0;closeModal();renderTicket()},
+  custPick(t){const b=biz(UI.posBiz),c=cust(b,t.dataset.id);if(!c)return toast('Couldn’t find that customer. Try searching again.');UI.ticket.customerId=c.id;UI.ticket.redeem=0;closeModal();renderTicket();toast(c.name+' added to the sale.')},
   custNewPos(){custFormModal(biz(UI.posBiz),null,'pos')},
   custRemove(){UI.ticket.customerId=null;UI.ticket.redeem=0;renderTicket()},
   redeemAsk(){const b=biz(UI.posBiz),cu=cust(b,UI.ticket.customerId);if(!cu)return;const c=calcTicket(UI.ticket.lines,UI.ticket.discount,b,0),max=Math.min(cu.points,b.taxIncluded?c.total:r2(c.total-c.tax));
@@ -2273,6 +2273,7 @@ Object.assign(F,{
     const btn=f.querySelector('button.primary');btn.disabled=true;const r=await staffCall({action:'password',business:b.id,user:d.get('user'),password});
     if(r.error){btn.disabled=false;return formErr(f,r.error)}closeModal();toast('Password changed.')}});
 /* ---------- invoices: create, PDF, email (Brevo) and WhatsApp ---------- */
+const INVOICES_ON=false; // switched on once the server side is in place
 const INV_PAY=['Cash','Card','Bank transfer','SunCash','Cheque','Other'];
 function invList(b){return b.invoices||(b.invoices=[])}
 function invCalc(b,inv){return calcTicket(inv.lines||[],inv.discount>0?{type:'amt',value:inv.discount}:null,b,0)}
