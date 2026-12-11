@@ -35,3 +35,9 @@
   [headers.values]
     Cache-Control = "no-cache"
     Service-Worker-Allowed = "/register/"
+
+[[headers]]
+  for = "/pay/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+    Cache-Control = "no-cache"

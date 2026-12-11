@@ -415,6 +415,7 @@ button.list-row{cursor:pointer}button.list-row:hover{background:var(--surface-2)
 .inv-page .ip-tots{align-self:flex-end;width:64mm;display:flex;flex-direction:column;gap:1.6mm}.inv-page .ip-tots div{display:flex;justify-content:space-between}.inv-page .ip-tots div span:first-child{color:#606e78}
 .inv-page .ip-total{background:var(--acc);color:#fff;font-weight:700;font-size:11.5pt;padding:2mm 2mm 2mm 4mm;margin-top:1mm}.inv-page .ip-total span:first-child{color:#fff!important}
 .inv-page .ip-bal{font-weight:700;font-size:11.5pt;border-top:.3mm solid #13222b;padding-top:1.6mm;margin-top:.6mm}.inv-page .ip-bal span:first-child{color:#13222b!important}
+.inv-page .ip-pay{display:flex;justify-content:space-between;align-items:center;gap:6mm;border:.3mm solid var(--acc);border-radius:2mm;padding:3.5mm 4mm}.inv-page .ip-pay a{background:#f2b705;color:#1c1400;font-weight:700;text-decoration:none;padding:2.6mm 5mm;border-radius:1.6mm;white-space:nowrap}
 .inv-page .ip-note div:last-child{white-space:pre-line}.inv-page .ip-foot{margin-top:auto;text-align:center;font-size:9pt;color:#606e78}
 .inv-page.lay-band .ip-band{margin:-16mm -16mm 2mm;height:40mm;box-sizing:border-box;padding:8mm 16mm;background:var(--acc);color:#fff;display:flex;justify-content:space-between;align-items:center}
 .inv-page.lay-band .ip-band-l{display:flex;flex-direction:column;justify-content:center;gap:2mm}.inv-page.lay-band .ip-band .ip-logo{max-width:34mm;max-height:14mm;margin:0}
@@ -619,7 +620,7 @@ function errMsg(e){const m=String((e&&e.message)||e||'Something went wrong.');
 
 /* map database rows <-> app objects */
 function emptyBiz(){return{cashouts:[],categories:[],items:[],modifiers:[],employees:[],customers:[],receipts:[],openTickets:[],clock:[],_loaded:false}}
-function bizFromRow(r,b){b=b||emptyBiz();b.id=r.id;for(const[k,c]of Object.entries(BIZ_MAP))if(c in r)b[k]=r[c];b.taxRate=Number(b.taxRate);b.loyaltyPct=Number(b.loyaltyPct);b.email=b.email||'';b.receipt=b.receipt||{};return b}
+function bizFromRow(r,b){b=b||emptyBiz();b.id=r.id;for(const[k,c]of Object.entries(BIZ_MAP))if(c in r)b[k]=r[c];b.taxRate=Number(b.taxRate);b.loyaltyPct=Number(b.loyaltyPct);b.email=b.email||'';b.receipt=b.receipt||{};if('online_pay' in r)b.onlinePay=!!r.online_pay;return b}
 function bizRow(b){const r={id:b.id};for(const[k,c]of Object.entries(BIZ_MAP))r[c]=b[k];return r}
 function upsertBizRow(r){let b=biz(r.id);if(b)bizFromRow(r,b);else{b=bizFromRow(r);S.businesses.push(b)}return b}
 function docOf(kind,o){const d=Object.assign({},o);if(COUNTER[kind])delete d[COUNTER[kind]];return d}
@@ -2326,6 +2327,11 @@ function invCalc(b,inv){return calcTicket(inv.lines||[],inv.discount>0?{type:'am
 function invPays(inv){return inv.payments||[]}
 function invPaidAmt(b,inv){const P=invPays(inv);if(P.length)return r2(P.reduce((a,p)=>a+p.amount,0));return inv.status==='paid'?invCalc(b,inv).total:0}
 function invBalance(b,inv){return r2(Math.max(0,invCalc(b,inv).total-invPaidAmt(b,inv)))}
+// figures the pay page reads (it can't run the app's maths), and the private link token
+function invSnap(b,inv){const c=invCalc(b,inv);inv.total=c.total;inv.tax=c.tax;inv.payDue=invBalance(b,inv);
+  if(!inv.payToken){const a=new Uint8Array(16);crypto.getRandomValues(a);inv.payToken=[...a].map(x=>x.toString(16).padStart(2,'0')).join('')}return inv}
+function invCanPay(b,inv){return!!(b.onlinePay&&inv.payToken&&inv.status!=='void'&&inv.status!=='paid'&&invBalance(b,inv)>0)}
+function invPayUrl(b,inv){return`${WEB_URL}pay/?b=${b.id}&i=${encodeURIComponent(inv.id)}&t=${inv.payToken}`}
 function invState(inv,b){if(inv.status==='void'||inv.status==='paid')return inv.status;const paid=invPays(inv).length>0;if(inv.status==='draft'&&!paid)return'draft';
   return inv.due&&inv.due<todayStr()?'overdue':paid?'partial':'sent'}
 const INV_PILL={draft:['neutral','Draft'],sent:['trial','Sent'],partial:['trial','Part paid'],overdue:['due','Overdue'],paid:['active','Paid'],void:['locked','Void']};
@@ -2395,9 +2401,9 @@ function invAddLine(b,line){const inv=UI.invEdit;if(!inv)return;inv.lines=(inv.l
   setTimeout(()=>{const rows=document.querySelectorAll('#inv-lines tr[data-k]'),tr=rows[rows.length-1];if(!tr)return;const f=tr.querySelector(line.name?(line.price>0?'[name=ln-qty]':'[name=ln-price]'):'[name=ln-name]');if(f){f.focus();tr.scrollIntoView({block:'nearest'})}},60)}
 
 /* view */
-function invView(b,inv){const st=invState(inv),done=st==='paid'||st==='void';
+function invView(b,inv){if(b.onlinePay&&!inv.payToken&&inv.status!=='void'){invSnap(b,inv);save()}const st=invState(inv),done=st==='paid'||st==='void';
   openModal(`${modalHead(h(inv.no),h(inv.billTo&&inv.billTo.name||''))}${invPreviewBox(invPageHTML(b,inv))}
-  <div class="inv-actions"><button class="btn" data-a="invPdf" data-id="${inv.id}">Download PDF</button><button class="btn" data-a="invEmail" data-id="${inv.id}">Email</button><button class="btn" data-a="invWa" data-id="${inv.id}">WhatsApp</button>
+  <div class="inv-actions"><button class="btn" data-a="invPdf" data-id="${inv.id}">Download PDF</button><button class="btn" data-a="invEmail" data-id="${inv.id}">Email</button><button class="btn" data-a="invWa" data-id="${inv.id}">WhatsApp</button>${invCanPay(b,inv)?`<button class="btn" data-a="invCopyPay" data-id="${inv.id}">Copy pay link</button>`:''}
   ${done?'':`<button class="btn primary" data-a="invPaidAsk" data-id="${inv.id}">Record payment</button>${invPays(inv).length?'':`<button class="btn ghost" data-a="invEdit" data-id="${inv.id}">Edit</button>`}`}
   ${st==='draft'?`<button class="btn ghost danger" data-a="invDelAsk" data-id="${inv.id}">Delete</button>`:done||invPays(inv).length?'':`<button class="btn ghost danger" data-a="invVoidAsk" data-id="${inv.id}">Void</button>`}</div>`,'wide')}
 
@@ -2428,6 +2434,7 @@ function invPageHTML(b,inv,st){st=st||invStyle(b);const cf=rcfg(b),c=invCalc(b,i
   <table class="ip-items"><thead><tr><th>ITEM</th><th>QTY</th><th>PRICE</th><th>AMOUNT</th></tr></thead><tbody>${rows}</tbody></table>
   <div class="ip-tots">${tots.map(([k,v])=>`<div><span>${h(k)}</span><span>${v}</span></div>`).join('')}<div class="ip-total"><span>${pays.length?'Total':paid?'Total paid':'Total due'}</span><span>${amt(c.total)}</span></div>
   ${pays.map(p=>`<div><span>Paid ${fmtDate(localYmd(p.at))} · ${h(p.method)}</span><span>-${amt(p.amount)}</span></div>`).join('')}${pays.length?`<div class="ip-bal"><span>Balance due</span><span>${amt(bal)}</span></div>`:''}</div>
+  ${invCanPay(b,inv)?`<div class="ip-pay"><div><div class="ip-lbl">PAY ONLINE</div><div>Pay ${amt(bal)} by card or SunCash wallet.</div></div><a href="${h(invPayUrl(b,inv))}" target="_blank" rel="noopener">Pay now with SunCash</a></div>`:''}
   ${notes}${b.receiptFooter?`<div class="ip-foot">${h(b.receiptFooter)}</div>`:''}</div>`}
 // fit the 210mm page to whatever space there is
 function invPreviewBox(html){return`<div class="inv-scale"><div class="inv-scale-in">${html}</div></div>`}
@@ -2474,6 +2481,8 @@ async function invPdf(b,inv,stOverride){const J=await loadJsPdf(),d=new J({unit:
   else{d.setFillColor(...acc);d.rect(W-M-64,y-4.4,64,8.4,'F');font('bold',11.5,white);T(totLbl,W-M-60,y+1.2);T(amt(c.total),W-M-2,y+1.2,{align:'right'});y+=pays.length?9:14}
   if(pays.length){for(const p of pays){font('normal',9.5,mut);T(`Paid ${fmtDate(localYmd(p.at))} · ${p.method}`,W-M-60,y);font('normal',9.5,ink);T('-'+amt(p.amount),W-M-2,y,{align:'right'});y+=5.2}
     d.setDrawColor(...ink);d.setLineWidth(0.3);d.line(W-M-64,y-2.6,W-M,y-2.6);font('bold',11.5,ink);T('Balance due',W-M-60,y+2.2);T(amt(invBalance(b,inv)),W-M-2,y+2.2,{align:'right'});y+=12}
+  if(invCanPay(b,inv)){if(y>262){d.addPage();y=M+6}d.setDrawColor(...acc);d.setLineWidth(0.3);d.roundedRect(M,y-4,W-2*M,15,2,2,'S');font('bold',8.5,mut);T('PAY ONLINE',M+4,y+1);font('normal',10,ink);T('Pay '+amt(invBalance(b,inv))+' by card or SunCash wallet.',M+4,y+6.4);
+    d.setFillColor(242,183,5);d.roundedRect(W-M-58,y-1.2,54,9.4,1.6,1.6,'F');font('bold',10.5,[28,20,0]);d.textWithLink('Pay now with SunCash',W-M-31,y+4.8,{url:invPayUrl(b,inv),align:'center'});d.link(W-M-58,y-1.2,54,9.4,{url:invPayUrl(b,inv)});y+=20}
   for(const[t,body]of[['NOTES',inv.notes],['HOW TO PAY',cf.invoicePay]]){if(!body)continue;const ls=d.splitTextToSize(body,W-2*M);if(y+ls.length*4.6+8>282){d.addPage();y=M+6}
     font('bold',8.5,mut);T(t,M,y);y+=5;font('normal',10,ink);T(ls,M,y);y+=ls.length*4.6+5}
   if(b.receiptFooter){font('normal',9,mut);T(b.receiptFooter,W/2,290,{align:'center'})}
@@ -2482,13 +2491,13 @@ async function invPdf(b,inv,stOverride){const J=await loadJsPdf(),d=new J({unit:
 function dlBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function blobB64(blob){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)})}
 function waNumber(p){let d=String(p||'').replace(/\D/g,'');if(d.length===7)d='1242'+d;else if(d.length===10)d='1'+d;return d.length>=11?d:''}
-function invMsg(b,inv){const c=invCalc(b,inv),bal=invBalance(b,inv),part=invPays(inv).length&&bal>0;return`Hi ${((inv.billTo&&inv.billTo.name)||'').split(' ')[0]||'there'}, here is invoice ${inv.no} from ${b.name} for ${money(c.total,b)}${part?` (${money(bal,b)} still owed)`:''}${inv.due&&bal>0?`, due ${fmtDate(inv.due)}`:''}. Thank you!`}
+function invMsg(b,inv){const c=invCalc(b,inv),bal=invBalance(b,inv),part=invPays(inv).length&&bal>0;return`Hi ${((inv.billTo&&inv.billTo.name)||'').split(' ')[0]||'there'}, here is invoice ${inv.no} from ${b.name} for ${money(c.total,b)}${part?` (${money(bal,b)} still owed)`:''}${inv.due&&bal>0?`, due ${fmtDate(inv.due)}`:''}. ${invCanPay(b,inv)?`\n\nPay online: ${invPayUrl(b,inv)}`:''}\n\nThank you!`}
 function invMarkSent(b,inv,how){if(inv.status==='draft'){inv.status='sent';inv.sentAt=new Date().toISOString()}inv.sentVia=how;save()}
 
-function invCommit(b,inv){if(!inv)return;inv.lines=(inv.lines||[]).filter(l=>l.name).map(l=>({itemId:l.itemId||null,name:l.name,qty:l.qty,price:l.price,cost:l.cost||0,mods:l.mods||[]}));
+function invCommit(b,inv){if(!inv)return;invSnap(b,inv);inv.lines=(inv.lines||[]).filter(l=>l.name).map(l=>({itemId:l.itemId||null,name:l.name,qty:l.qty,price:l.price,cost:l.cost||0,mods:l.mods||[]}));
   const bt=inv.billTo;if(!inv.customerId&&(bt.email||bt.phone)){const c={id:uid(),name:bt.name,email:bt.email,phone:bt.phone,address:bt.address,code:'',note:'Added from an invoice',points:0,createdAt:todayStr()};(b.customers||(b.customers=[])).push(c);inv.customerId=c.id}
   const isNew=inv._new;delete inv._new;const L=invList(b),k=L.findIndex(x=>x.id===inv.id);if(k>=0)L[k]=inv;else L.push(inv);UI.invEdit=null;
-  save();render();invView(b,inv);toast(isNew?inv.no+' saved.':'Invoice updated.')}
+  invSnap(b,inv);save();render();invView(b,inv);toast(isNew?inv.no+' saved.':'Invoice updated.')}
 Object.assign(A,{
   invNew(){const b=biz(UI.ownerBiz),t=todayStr();invEditor(b,{_new:true,id:uid(),no:nextInvNo(b),date:t,due:addDays(t,14),lines:[],discount:0,status:'draft',billTo:{}})},
   invOpen(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(inv)invView(b,inv)},
@@ -2524,6 +2533,8 @@ Object.assign(A,{
     <label class="field"><span>How did they pay?</span><select class="input" name="method">${INV_PAY.map(m=>`<option>${m}</option>`).join('')}</select></label>
     <label class="field"><span>Date paid</span><input class="input" name="date" type="date" value="${todayStr()}"></label>
     <p class="form-err"></p><div class="modal-actions"><span class="grow"></span><button type="button" class="btn" data-a="invOpen" data-id="${inv.id}">Back</button><button class="btn primary">Record payment</button></div></form>`,'sm')},
+  async invCopyPay(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;const u=invPayUrl(b,inv);
+    try{await navigator.clipboard.writeText(u);toast('Pay link copied. Paste it in a message to the customer.')}catch(e){openModal(`${modalHead('Pay link','Copy this and send it to the customer.')}<input class="input mono" readonly value="${h(u)}" onclick="this.select()"><div class="modal-actions" style="margin-top:12px"><span class="grow"></span><button class="btn" data-a="invOpen" data-id="${inv.id}">Done</button></div>`,'sm')}},
   invVoidAsk(t){openModal(`${modalHead('Void this invoice?','It stays in your list marked Void, and can’t be paid or edited.')}<div class="modal-actions"><span class="grow"></span><button class="btn" data-a="invOpen" data-id="${h(t.dataset.id)}">Back</button><button class="btn danger" data-a="invVoid" data-id="${h(t.dataset.id)}">Void invoice</button></div>`,'sm')},
   invVoid(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;inv.status='void';inv.voidAt=new Date().toISOString();save();closeModal();render();toast(inv.no+' voided.')},
   invDelAsk(t){openModal(`${modalHead('Delete this draft?','This can’t be undone.')}<div class="modal-actions"><span class="grow"></span><button class="btn" data-a="invOpen" data-id="${h(t.dataset.id)}">Back</button><button class="btn danger" data-a="invDel" data-id="${h(t.dataset.id)}">Delete draft</button></div>`,'sm')},
@@ -2537,7 +2548,7 @@ Object.assign(F,{
     if(!/^\S+@\S+\.\S+$/.test(to))return formErr(f,'Enter the customer’s email address.');const btn=f.querySelector('button.primary');btn.disabled=true;btn.textContent='Sending…';
     try{const blob=await invPdf(b,inv),pdf=await blobB64(blob),cf=rcfg(b),{data:{session}}=await sb.auth.getSession();
       const r=await fetch(SB_URL+'/functions/v1/send-invoice',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(session&&session.access_token)},
-        body:JSON.stringify({business:b.id,to,subject:String(d.get('subject')||'').trim()||'Invoice '+inv.no,message:String(d.get('message')||''),filename:invFile(b,inv),pdf,fromName:b.name,replyTo:cf.email||b.email||''})});
+        body:JSON.stringify({business:b.id,to,payUrl:invCanPay(b,inv)?invPayUrl(b,inv):'',payLabel:invCanPay(b,inv)?'Pay '+money(invBalance(b,inv),b)+' now with SunCash':'',subject:String(d.get('subject')||'').trim()||'Invoice '+inv.no,message:String(d.get('message')||''),filename:invFile(b,inv),pdf,fromName:b.name,replyTo:cf.email||b.email||''})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok){btn.disabled=false;btn.textContent='Send email';
         if(j.error==='not_setup')return formErr(f,'Email sending isn’t switched on yet. Use Download PDF and attach it to an email for now.');return formErr(f,j.error||'The email couldn’t be sent. Try again.')}
@@ -2558,7 +2569,7 @@ Object.assign(F,{
       if(first&&!inv.stockDone)for(const l of inv.lines){const it=itemById(b,l.itemId);if(it&&it.track){it.stock-=l.qty;counterSet(b,'item',it.id,it.stock)}}}
     inv.stockDone=true;b.receipts.push(r);queue({op:'rpc',fn:'complete_sale',args:{p_business:b.id,p_receipt:r}});
     inv.payments=(inv.payments||[]).concat([{id:r.id,amount,method,at}]);if(inv.status==='draft')inv.status='sent';
-    const left=invBalance(b,inv);if(left<0.005)Object.assign(inv,{status:'paid',paidAt:at,paidMethod:method,receiptId:r.id});
+    const left=invBalance(b,inv);if(left<0.005)Object.assign(inv,{status:'paid',paidAt:at,paidMethod:method,receiptId:r.id});invSnap(b,inv);
     save();render();invView(b,inv);toast(left<0.005?inv.no+' is fully paid.':money(amount,b)+' recorded. '+money(left,b)+' still owed.')}});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.name==='invColor'){document.querySelectorAll('.lay-card .inv-page').forEach(p=>p.style.setProperty('--acc',t.value));return}

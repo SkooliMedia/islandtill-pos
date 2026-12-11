@@ -45,8 +45,13 @@ Deno.serve(async (req) => {
   const replyTo = String(b.replyTo || biz.owner_email || "").trim();
   const filename = (String(b.filename || "Invoice.pdf").replace(/[\\/:*?"<>|]+/g, "").slice(0, 120)) || "Invoice.pdf";
 
+  const payUrl = String(b.payUrl || "");
+  const pay = payUrl.startsWith("https://islandtill.netlify.app/pay/") ? payUrl : "";
+  const payLabel = String(b.payLabel || "Pay now with SunCash").slice(0, 80);
+  const msg = pay ? message.replace(/\n*Pay online: \S+/, "") : message;
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#13222b">
-    <p>${esc(message).replace(/\n/g, "<br>")}</p>
+    <p>${esc(msg).replace(/\n/g, "<br>")}</p>
+    ${pay ? `<p style="margin:22px 0"><a href="${esc(pay)}" style="background:#f2b705;color:#1c1400;font-weight:bold;text-decoration:none;padding:13px 22px;border-radius:8px;display:inline-block">${esc(payLabel)}</a></p>` : ""}
     <p style="color:#566771;font-size:13px">Your invoice is attached as a PDF.</p>
     <p style="color:#566771;font-size:13px">${esc(fromName)}</p></div>`;
   const r = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -56,7 +61,7 @@ Deno.serve(async (req) => {
       sender: { name: fromName, email: FROM },
       to: [{ email: to }],
       ...(isEmail(replyTo) ? { replyTo: { email: replyTo, name: fromName } } : {}),
-      subject, htmlContent: html, textContent: message,
+      subject, htmlContent: html, textContent: msg + (pay ? `\n\nPay online: ${pay}` : ""),
       attachment: [{ name: filename.endsWith(".pdf") ? filename : filename + ".pdf", content: pdf }],
     }),
   });
