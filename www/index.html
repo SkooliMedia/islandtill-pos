@@ -398,7 +398,7 @@ button.list-row{cursor:pointer}button.list-row:hover{background:var(--surface-2)
 .inv-actions{display:flex;flex-wrap:wrap;gap:8px}
 .inv-lines td{padding:4px 4px}.inv-lines .input{min-height:38px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:560px){.grid2{grid-template-columns:1fr}}
-.mod-opt.mo-open{grid-column:1/-1}.mod-opt .mo-p{display:flex;align-items:center;gap:6px;margin-left:auto;flex:none}.mod-opt .mo-p[hidden]{display:none}.mod-opt .mo-p .input{width:110px;min-height:38px;padding:.4rem .6rem}
+.mod-opt.mo-open{grid-column:1/-1}.inv-mods{margin-top:3px}.mod-opt .mo-p{display:flex;align-items:center;gap:6px;margin-left:auto;flex:none}.mod-opt .mo-p[hidden]{display:none}.mod-opt .mo-p .input{width:110px;min-height:38px;padding:.4rem .6rem}
 .logo-pick.checker{background-color:#fff;background-image:linear-gradient(45deg,#e6e9ef 25%,transparent 25%,transparent 75%,#e6e9ef 75%),linear-gradient(45deg,#e6e9ef 25%,transparent 25%,transparent 75%,#e6e9ef 75%);background-size:16px 16px;background-position:0 0,8px 8px}
 .code{background:var(--surface-2);border-radius:8px;padding:12px;overflow-x:auto;font:500 .8rem/1.5 var(--f-mono);white-space:pre;margin:0;user-select:all}
 #new-key{white-space:pre-wrap;word-break:break-all}
@@ -2301,31 +2301,55 @@ function ownerInvoices(b){const L=invList(b).slice().sort((a,c)=>(c.date+c.no)<(
   </tbody></table></div></div></div>`}
 
 /* editor */
-function invLineRow(l,k){return`<tr data-k="${k}"><td><input class="input" name="ln-name" list="inv-items" value="${h(l.name)}" placeholder="Item or service" aria-label="Item"></td>
-  <td style="width:76px"><input class="input mono" name="ln-qty" type="number" min="1" step="1" inputmode="numeric" value="${l.qty}" aria-label="Quantity"></td>
-  <td style="width:112px"><input class="input mono" name="ln-price" type="number" min="0" step="0.01" inputmode="decimal" value="${l.price}" aria-label="Price"></td>
-  <td style="width:40px"><button type="button" class="icon-btn" data-a="invLineDel" data-k="${k}" aria-label="Remove line">✕</button></td></tr>`}
-function invEditor(b,inv){const c=inv.billTo||{},custs=(b.customers||[]).slice().sort((x,y)=>(x.name||'').localeCompare(y.name||''));
+function modsText(b,mods){return(mods||[]).map(m=>m.name+(m.price?' '+money(m.price,b):'')).join(', ')}
+function invLineRow(b,l,k){return`<tr data-k="${k}"><td><input class="input" name="ln-name" value="${h(l.name)}" placeholder="Item or service" aria-label="Item">${l.mods&&l.mods.length?`<div class="small muted inv-mods">+ ${h(modsText(b,l.mods))}</div>`:''}</td>
+  <td style="width:70px"><input class="input mono" name="ln-qty" type="number" min="1" step="1" inputmode="numeric" value="${l.qty}" aria-label="Quantity"></td>
+  <td style="width:104px"><input class="input mono" name="ln-price" type="number" min="0" step="0.01" inputmode="decimal" value="${l.price||''}" placeholder="0.00" aria-label="Price each"></td>
+  <td style="width:36px"><button type="button" class="icon-btn" data-a="invLineDel" aria-label="Remove line">✕</button></td></tr>`}
+function invEditor(b,inv){const c=inv.billTo||{},custs=(b.customers||[]).slice().sort((x,y)=>(x.name||'').localeCompare(y.name||''));UI.invEdit=inv;
   openModal(`${modalHead(inv._new?'New invoice':'Edit '+h(inv.no),'')}<form data-form="invSave" id="inv-form" novalidate style="display:flex;flex-direction:column;gap:14px">
-  <div class="grid2"><label class="field"><span>Customer</span><select class="input" name="cust" id="inv-cust"><option value="">Someone new</option>${custs.map(x=>`<option value="${x.id}" ${x.id===inv.customerId?'selected':''}>${h(x.name)}${x.phone?' · '+h(x.phone):''}</option>`).join('')}</select></label>
+  <div class="grid2"><label class="field"><span>Customer</span><select class="input" name="cust" id="inv-cust"><option value="">Someone new</option>${custs.map(x=>`<option value="${h(x.id)}" ${String(x.id)===String(inv.customerId)?'selected':''}>${h(x.name)}${x.phone?' · '+h(x.phone):''}</option>`).join('')}</select></label>
   <label class="field"><span>Name on invoice</span><input class="input" name="name" id="inv-name" value="${h(c.name||'')}" required></label></div>
   <div class="grid2"><label class="field"><span>Email</span><input class="input" name="email" id="inv-email" type="email" value="${h(c.email||'')}" placeholder="For sending by email"></label>
   <label class="field"><span>WhatsApp / phone</span><input class="input" name="phone" id="inv-phone" type="tel" value="${h(c.phone||'')}" placeholder="e.g. 242-555-0100"></label></div>
   <label class="field"><span>Address (optional)</span><input class="input" name="addr" id="inv-addr" value="${h(c.address||'')}"></label>
   <div class="grid2"><label class="field"><span>Invoice date</span><input class="input" name="date" type="date" value="${h(inv.date)}" required></label>
   <label class="field"><span>Due date</span><input class="input" name="due" type="date" value="${h(inv.due||'')}"></label></div>
-  <div class="field"><span>Items</span><div class="tbl-wrap"><table class="tbl inv-lines"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th></th></tr></thead><tbody id="inv-lines">${(inv.lines||[]).map(invLineRow).join('')}</tbody></table></div>
-    <datalist id="inv-items">${b.items.map(i=>`<option value="${h(i.name)}">${money(i.price,b)}</option>`).join('')}</datalist>
-    <div><button type="button" class="btn sm" data-a="invLineAdd">Add line</button></div></div>
+  <div class="field"><span>Items</span><div class="tbl-wrap"><table class="tbl inv-lines"><thead><tr><th>Item</th><th>Qty</th><th>Price each</th><th></th></tr></thead><tbody id="inv-lines">${(inv.lines||[]).length?inv.lines.map((l,k)=>invLineRow(b,l,k)).join(''):'<tr class="inv-empty"><td colspan="4" class="empty">No items yet. Tap Add item.</td></tr>'}</tbody></table></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary sm" data-a="invPick">Add item</button><button type="button" class="btn sm" data-a="invCustomLine">Custom line</button></div></div>
   <div class="grid2"><label class="field"><span>Discount (${h(b.currency||'B$')})</span><input class="input mono" name="discount" id="inv-disc" type="number" min="0" step="0.01" value="${inv.discount||''}" placeholder="0.00"></label>
   <div class="field"><span>Totals</span><div id="inv-totals" class="small" style="line-height:1.7"></div></div></div>
   <label class="field"><span>Notes (optional)</span><textarea class="input" name="notes" rows="2" placeholder="Shown on the invoice">${h(inv.notes||'')}</textarea></label>
-  <p class="form-err"></p><div class="modal-actions"><span class="grow"></span><button type="button" class="btn" data-a="closeModal">Cancel</button><button class="btn primary">Save invoice</button></div></form>`,'wide');
-  UI.invEdit=inv;invTotals()}
-function invReadLines(){return[...document.querySelectorAll('#inv-lines tr')].map(tr=>({name:tr.querySelector('[name=ln-name]').value.trim(),qty:Math.max(1,parseInt(tr.querySelector('[name=ln-qty]').value,10)||1),price:r2(parseFloat(tr.querySelector('[name=ln-price]').value)||0)}))}
+  <p class="form-err"></p><div class="modal-actions"><button type="button" class="btn" data-a="closeModal">Cancel</button><span class="grow"></span><button type="button" class="btn" data-a="invPreview">Preview</button><button class="btn primary">Save invoice</button></div></form>`,'wide');
+  invTotals()}
+// lines as shown in the editor, keeping each line's item, options and cost
+function invReadLines(){const src=(UI.invEdit&&UI.invEdit.lines)||[];return[...document.querySelectorAll('#inv-lines tr[data-k]')].map(tr=>{const o=src[+tr.dataset.k]||{};
+  return{itemId:o.itemId||null,cost:o.cost||0,mods:o.mods||[],name:tr.querySelector('[name=ln-name]').value.trim(),qty:Math.max(1,parseInt(tr.querySelector('[name=ln-qty]').value,10)||1),price:r2(Math.max(0,parseFloat(tr.querySelector('[name=ln-price]').value)||0))}})}
+// copy everything on the form into UI.invEdit (no checks), so the editor can be reopened as it was
+function invCapture(){const f=document.getElementById('inv-form'),inv=UI.invEdit;if(!f||!inv)return inv;const d=new FormData(f);
+  Object.assign(inv,{customerId:d.get('cust')||null,billTo:{name:String(d.get('name')||'').trim(),email:String(d.get('email')||'').trim(),phone:String(d.get('phone')||'').trim(),address:String(d.get('addr')||'').trim()},
+    date:d.get('date')||todayStr(),due:d.get('due')||'',lines:invReadLines(),discount:r2(Math.max(0,parseFloat(d.get('discount'))||0)),notes:String(d.get('notes')||'').trim()});return inv}
+function invCheck(inv){if(!inv.billTo.name)return'Enter who the invoice is for.';const L=inv.lines.filter(l=>l.name);if(!L.length)return'Add at least one item.';
+  if(inv.billTo.email&&!/^\S+@\S+\.\S+$/.test(inv.billTo.email))return'That email doesn’t look right.';const z=L.find(l=>!(l.price>0));if(z)return'Enter a price for '+z.name+'.';return''}
 function invTotals(){const el=document.getElementById('inv-totals'),b=biz(UI.ownerBiz);if(!el||!b)return;
   const lines=invReadLines().filter(l=>l.name),c=invCalc(b,{lines,discount:parseFloat(document.getElementById('inv-disc').value)||0});
   el.innerHTML=`Subtotal ${money(c.sub,b)}${c.disc?`<br>Discount −${money(c.disc,b)}`:''}<br>VAT ${b.taxRate||0}%${b.taxIncluded?' incl.':''} ${money(c.tax,b)}<br><b>Total ${money(c.total,b)}</b>`}
+// item picker (opened from the editor; the editor reopens just as it was)
+function invPicker(b){const q=(UI.invQ||'').trim().toLowerCase(),its=b.items.filter(i=>!q||i.name.toLowerCase().includes(q)||(i.barcode||'').includes(q)).sort((x,y)=>x.name.localeCompare(y.name));
+  return its.length?its.slice(0,80).map(i=>{const sets=itemSets(b,i),cat=b.categories.find(c=>c.id===i.catId);return`<button type="button" class="list-row" data-a="invPickIt" data-id="${h(i.id)}"><span style="display:flex;flex-direction:column;gap:2px;text-align:left"><b>${h(i.name)}</b><span class="small muted">${cat?h(cat.name):''}${sets.length?(cat?' · ':'')+'Has options':''}</span></span><span class="mono">${i.price>0?money(i.price,b):'Price at sale'}</span></button>`}).join(''):'<p class="muted small" style="padding:12px">No items match. Use Custom line for anything that isn’t in your item list.</p>'}
+function invPickModal(b){UI.invQ='';openModal(`${modalHead('Add item','')}<input id="inv-q" class="input" type="search" placeholder="Search items" autocomplete="off" aria-label="Search items">
+  <div class="list-rows" id="inv-pick" style="max-height:52vh;overflow:auto;margin-top:10px">${invPicker(b)}</div>
+  <div class="modal-actions" style="margin-top:12px"><button type="button" class="btn" data-a="invBack">Back</button></div>`)}
+function invModsModal(b,it,sets){UI.invModItem=it.id;
+  openModal(`${modalHead(h(it.name),it.price>0?money(it.price,b)+' before options':'Pick an option. Type a price where there isn’t one.')}<form data-form="invMods" class="mod-form" novalidate>
+    ${sets.map(s=>`<fieldset class="mod-set"><legend><b>${h(s.name)}</b><span class="muted small">${s.mode==='one'?'Pick one':'Pick any'}</span></legend><div class="mod-opts">${s.options.map((o,i)=>`<label class="mod-opt${o.price>0?'':' mo-open'}"><input type="${s.mode==='one'?'radio':'checkbox'}" name="m_${s.id}" value="${o.id}" ${s.mode==='one'&&i===0?'checked':''}><span class="mo-n">${h(o.name)}</span>${o.price>0?`<span class="mono muted small">+${n2(o.price)}</span>`:`<span class="mo-p"><span class="muted small">${h(b.currency)}</span><input class="input mono" name="p_${o.id}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="Price" aria-label="Price for ${h(o.name)}"></span>`}</label>`).join('')}</div></fieldset>`).join('')}
+    <p class="form-err"></p><div class="modal-actions"><button type="button" class="btn" data-a="invPick">Back</button><span class="grow"></span><button class="btn primary" style="gap:14px"><span>Add to invoice</span><span class="mono" id="invmod-total"></span></button></div></form>`);
+  const f=document.querySelector('form[data-form="invMods"]');if(f)invModTotal(f)}
+function invModTotal(f){const b=biz(UI.ownerBiz),it=itemById(b,UI.invModItem);if(!it)return;const er=f.querySelector('.form-err');if(er)er.textContent='';
+  f.querySelectorAll('.mo-open').forEach(l=>{const on=l.querySelector('input[type=radio],input[type=checkbox]').checked,p=l.querySelector('.mo-p');if(p){p.hidden=!on;p.querySelector('input').disabled=!on}});
+  const t=document.getElementById('invmod-total');if(t)t.textContent=money(r2(it.price+modPick(b,it,f).reduce((a,o)=>a+o.price,0)),b)}
+function invAddLine(b,line){const inv=UI.invEdit;if(!inv)return;inv.lines=(inv.lines||[]).filter(l=>l.name);inv.lines.push(line);invEditor(b,inv);
+  setTimeout(()=>{const rows=document.querySelectorAll('#inv-lines tr[data-k]'),tr=rows[rows.length-1];if(!tr)return;const f=tr.querySelector(line.name?(line.price>0?'[name=ln-qty]':'[name=ln-price]'):'[name=ln-name]');if(f){f.focus();tr.scrollIntoView({block:'nearest'})}},60)}
 
 /* view */
 function invDocHTML(b,inv){const cf=rcfg(b),c=invCalc(b,inv),bt=inv.billTo||{};
@@ -2333,7 +2357,7 @@ function invDocHTML(b,inv){const cf=rcfg(b),c=invCalc(b,inv),bt=inv.billTo||{};
   <div class="inv-meta"><div class="inv-title">INVOICE</div><div><span>Invoice</span><b>${h(inv.no)}</b></div><div><span>Date</span>${fmtDate(inv.date)}</div>${inv.due?`<div><span>Due</span>${fmtDate(inv.due)}</div>`:''}<div>${invPill(inv)}</div></div></div>
   <div class="inv-bill"><span class="eyebrow">Bill to</span><b>${h(bt.name||'')}</b>${bt.address?`<div>${h(bt.address)}</div>`:''}${bt.phone?`<div>${h(bt.phone)}</div>`:''}${bt.email?`<div>${h(bt.email)}</div>`:''}</div>
   <table class="tbl"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Amount</th></tr></thead><tbody>
-  ${(inv.lines||[]).map(l=>`<tr><td>${h(l.name)}</td><td class="num mono">${l.qty}</td><td class="num mono">${money(l.price,b)}</td><td class="num mono">${money(r2(l.qty*l.price),b)}</td></tr>`).join('')}</tbody></table>
+  ${(inv.lines||[]).map(l=>`<tr><td>${h(l.name)}${l.mods&&l.mods.length?`<div class="small" style="color:#566771">+ ${h(modsText(b,l.mods))}</div>`:''}</td><td class="num mono">${l.qty}</td><td class="num mono">${money(l.price,b)}</td><td class="num mono">${money(r2(l.qty*l.price),b)}</td></tr>`).join('')}</tbody></table>
   <div class="inv-sum"><div><span>Subtotal</span><span class="mono">${money(c.sub,b)}</span></div>${c.disc?`<div><span>Discount</span><span class="mono">−${money(c.disc,b)}</span></div>`:''}
   <div><span>VAT ${b.taxRate||0}%${b.taxIncluded?' (included)':''}</span><span class="mono">${money(c.tax,b)}</span></div><div class="tot"><span>Total</span><span class="mono">${money(c.total,b)}</span></div>
   ${inv.status==='paid'?`<div><span>Paid ${inv.paidAt?fmtDate(inv.paidAt):''}${inv.paidMethod?' · '+h(inv.paidMethod):''}</span><span class="mono">${money(c.total,b)}</span></div><div class="tot"><span>Balance due</span><span class="mono">${money(0,b)}</span></div>`:''}</div>
@@ -2369,9 +2393,11 @@ async function invPdf(b,inv){const J=await loadJsPdf(),d=new J({unit:'mm',format
   const cx=[M,W-M-66,W-M-34,W-M];const head=()=>{d.setFillColor(237,241,242);d.rect(M,y-4.6,W-2*M,7,'F');d.setFont('helvetica','bold');d.setFontSize(9);d.setTextColor(...mut);
     d.text('ITEM',cx[0]+2,y);d.text('QTY',cx[1],y,{align:'right'});d.text('PRICE',cx[2],y,{align:'right'});d.text('AMOUNT',cx[3]-2,y,{align:'right'});y+=8};
   head();d.setFontSize(10);
-  for(const l of inv.lines||[]){const name=d.splitTextToSize(l.name,cx[1]-cx[0]-14);if(y+name.length*4.8>270){d.addPage();y=M+6;head();d.setFontSize(10)}
-    d.setFont('helvetica','normal');d.setTextColor(...ink);d.text(name,cx[0]+2,y);d.text(String(l.qty),cx[1],y,{align:'right'});d.text(amt(l.price),cx[2],y,{align:'right'});d.text(amt(r2(l.qty*l.price)),cx[3]-2,y,{align:'right'});
-    y+=name.length*4.8+2.4;d.setDrawColor(222,228,231);d.line(M,y-3.4,W-M,y-3.4)}
+  for(const l of inv.lines||[]){const name=d.splitTextToSize(l.name,cx[1]-cx[0]-14),mt=l.mods&&l.mods.length?d.splitTextToSize('+ '+(l.mods||[]).map(m=>m.name+(m.price?' '+amt(m.price):'')).join(', '),cx[1]-cx[0]-14):[];
+    if(y+name.length*4.8+mt.length*4.2>270){d.addPage();y=M+6;head();d.setFontSize(10)}
+    d.setFont('helvetica','normal');d.setFontSize(10);d.setTextColor(...ink);d.text(name,cx[0]+2,y);d.text(String(l.qty),cx[1],y,{align:'right'});d.text(amt(l.price),cx[2],y,{align:'right'});d.text(amt(r2(l.qty*l.price)),cx[3]-2,y,{align:'right'});
+    y+=name.length*4.8;if(mt.length){d.setFontSize(8.5);d.setTextColor(...mut);d.text(mt,cx[0]+2,y-0.6);y+=mt.length*4.2;d.setFontSize(10)}
+    y+=2.4;d.setDrawColor(222,228,231);d.line(M,y-3.4,W-M,y-3.4)}
   // totals
   y+=3;const tot=[['Subtotal',amt(c.sub)]];if(c.disc)tot.push(['Discount','-'+amt(c.disc)]);tot.push([`VAT ${b.taxRate||0}%${b.taxIncluded?' (incl.)':''}`,amt(c.tax)]);
   if(y>245){d.addPage();y=M+6}
@@ -2389,12 +2415,24 @@ function waNumber(p){let d=String(p||'').replace(/\D/g,'');if(d.length===7)d='12
 function invMsg(b,inv){const c=invCalc(b,inv);return`Hi ${((inv.billTo&&inv.billTo.name)||'').split(' ')[0]||'there'}, here is invoice ${inv.no} from ${b.name} for ${money(c.total,b)}${inv.due&&inv.status!=='paid'?`, due ${fmtDate(inv.due)}`:''}. Thank you!`}
 function invMarkSent(b,inv,how){if(inv.status==='draft'){inv.status='sent';inv.sentAt=new Date().toISOString()}inv.sentVia=how;save()}
 
+function invCommit(b,inv){if(!inv)return;inv.lines=(inv.lines||[]).filter(l=>l.name).map(l=>({itemId:l.itemId||null,name:l.name,qty:l.qty,price:l.price,cost:l.cost||0,mods:l.mods||[]}));
+  const bt=inv.billTo;if(!inv.customerId&&(bt.email||bt.phone)){const c={id:uid(),name:bt.name,email:bt.email,phone:bt.phone,address:bt.address,code:'',note:'Added from an invoice',points:0,createdAt:todayStr()};(b.customers||(b.customers=[])).push(c);inv.customerId=c.id}
+  const isNew=inv._new;delete inv._new;const L=invList(b),k=L.findIndex(x=>x.id===inv.id);if(k>=0)L[k]=inv;else L.push(inv);UI.invEdit=null;
+  save();render();invView(b,inv);toast(isNew?inv.no+' saved.':'Invoice updated.')}
 Object.assign(A,{
-  invNew(){const b=biz(UI.ownerBiz),t=todayStr();invEditor(b,{_new:true,id:uid(),no:nextInvNo(b),date:t,due:addDays(t,14),lines:[{name:'',qty:1,price:0}],discount:0,status:'draft',billTo:{}})},
+  invNew(){const b=biz(UI.ownerBiz),t=todayStr();invEditor(b,{_new:true,id:uid(),no:nextInvNo(b),date:t,due:addDays(t,14),lines:[],discount:0,status:'draft',billTo:{}})},
   invOpen(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(inv)invView(b,inv)},
   invEdit(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(inv)invEditor(b,JSON.parse(JSON.stringify(inv)))},
-  invLineAdd(){const tb=document.getElementById('inv-lines');if(!tb)return;tb.insertAdjacentHTML('beforeend',invLineRow({name:'',qty:1,price:0},tb.children.length));const n=tb.lastElementChild.querySelector('input');n&&n.focus()},
-  invLineDel(t){const tr=t.closest('tr');if(tr&&tr.parentNode.children.length>1)tr.remove();else if(tr)tr.querySelectorAll('input').forEach(i=>i.value=i.name==='ln-qty'?1:i.name==='ln-price'?0:'');invTotals()},
+  invPick(){const b=biz(UI.ownerBiz);if(document.getElementById('inv-form'))invCapture();invPickModal(b)},
+  invBack(){const b=biz(UI.ownerBiz);if(UI.invEdit)invEditor(b,UI.invEdit)},
+  invPickIt(t){const b=biz(UI.ownerBiz),it=itemById(b,t.dataset.id);if(!it)return;const sets=itemSets(b,it);if(sets.length)return invModsModal(b,it,sets);
+    invAddLine(b,{itemId:it.id,name:it.name,qty:1,price:it.price>0?it.price:0,cost:it.cost||0,mods:[]})},
+  invCustomLine(){const b=biz(UI.ownerBiz);invCapture();invAddLine(b,{itemId:null,name:'',qty:1,price:0,cost:0,mods:[]})},
+  invLineDel(t){const tr=t.closest('tr');if(!tr)return;invCapture();const k=+tr.dataset.k;UI.invEdit.lines.splice(k,1);invEditor(biz(UI.ownerBiz),UI.invEdit)},
+  invPreview(){const b=biz(UI.ownerBiz),f=document.getElementById('inv-form'),inv=invCapture();if(!inv)return;inv.lines=inv.lines.filter(l=>l.name);const err=invCheck(inv);if(err)return formErr(f,err);
+    openModal(`${modalHead('Preview '+h(inv.no),'This is how the invoice and its PDF will look.')}<div class="inv-wrap">${invDocHTML(b,Object.assign({},inv,{status:'draft'}))}</div>
+    <div class="modal-actions" style="margin-top:12px"><button type="button" class="btn" data-a="invBack">Back to edit</button><span class="grow"></span><button type="button" class="btn primary" data-a="invSaveNow">Save invoice</button></div>`,'wide')},
+  invSaveNow(){invCommit(biz(UI.ownerBiz),UI.invEdit)},
   async invPdf(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;t.disabled=true;
     try{dlBlob(await invPdf(b,inv),invFile(b,inv));toast('PDF downloaded.')}catch(e){toast(errMsg(e))}t.disabled=false},
   async invWa(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;t.disabled=true;
@@ -2420,16 +2458,10 @@ Object.assign(A,{
   invDelAsk(t){openModal(`${modalHead('Delete this draft?','This can’t be undone.')}<div class="modal-actions"><span class="grow"></span><button class="btn" data-a="invOpen" data-id="${h(t.dataset.id)}">Back</button><button class="btn danger" data-a="invDel" data-id="${h(t.dataset.id)}">Delete draft</button></div>`,'sm')},
   invDel(t){const b=biz(UI.ownerBiz);b.invoices=invList(b).filter(x=>x.id!==t.dataset.id);save();closeModal();render();toast('Draft deleted.')}});
 Object.assign(F,{
-  invSave(f,d){const b=biz(UI.ownerBiz),inv=UI.invEdit;if(!inv)return;const lines=invReadLines().filter(l=>l.name);
-    const name=String(d.get('name')).trim();if(!name)return formErr(f,'Enter who the invoice is for.');if(!lines.length)return formErr(f,'Add at least one item.');
-    const email=String(d.get('email')).trim();if(email&&!/^\S+@\S+\.\S+$/.test(email))return formErr(f,'That email doesn’t look right.');
-    Object.assign(inv,{customerId:d.get('cust')||null,billTo:{name,email,phone:String(d.get('phone')).trim(),address:String(d.get('addr')).trim()},date:d.get('date')||todayStr(),due:d.get('due')||'',
-      lines:lines.map(l=>{const it=b.items.find(i=>i.name.toLowerCase()===l.name.toLowerCase());return{itemId:it?it.id:null,name:l.name,qty:l.qty,price:l.price,cost:it?(it.cost||0):0,mods:[]}}),
-      discount:r2(Math.max(0,parseFloat(d.get('discount'))||0)),notes:String(d.get('notes')||'').trim()});
-    // new customer? add them so they're in Customers too
-    if(!inv.customerId&&(email||inv.billTo.phone)){const c={id:uid(),name,email,phone:inv.billTo.phone,address:inv.billTo.address,code:'',note:'Added from an invoice',points:0,createdAt:todayStr()};(b.customers||(b.customers=[])).push(c);inv.customerId=c.id}
-    const isNew=inv._new;delete inv._new;const L=invList(b),k=L.findIndex(x=>x.id===inv.id);if(k>=0)L[k]=inv;else L.push(inv);UI.invEdit=null;
-    save();render();invView(b,inv);toast(isNew?inv.no+' saved.':'Invoice updated.')},
+  invSave(f){const inv=invCapture();if(!inv)return;inv.lines=inv.lines.filter(l=>l.name);const err=invCheck(inv);if(err)return formErr(f,err);invCommit(biz(UI.ownerBiz),inv)},
+  invMods(f){const b=biz(UI.ownerBiz),it=itemById(b,UI.invModItem);if(!it)return;const ms=modPick(b,it,f),need=ms.find(m=>m.open&&!m.typed);
+    if(need&&!(it.price>0)&&r2(ms.reduce((a,m)=>a+m.price,0))<=0){const i=f.querySelector(`input[name="p_${need.id}"]`);if(i)i.focus();return formErr(f,'Type the price for '+need.name+'.')}
+    invAddLine(b,{itemId:it.id,name:it.name,qty:1,price:r2(it.price+ms.reduce((a,m)=>a+m.price,0)),cost:it.cost||0,mods:ms.map(m=>({name:m.name,price:m.price}))})},
   async invEmail(f,d){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===d.get('id'));if(!inv)return;const to=String(d.get('to')).trim();
     if(!/^\S+@\S+\.\S+$/.test(to))return formErr(f,'Enter the customer’s email address.');const btn=f.querySelector('button.primary');btn.disabled=true;btn.textContent='Sending…';
     try{const blob=await invPdf(b,inv),pdf=await blobB64(blob),cf=rcfg(b),{data:{session}}=await sb.auth.getSession();
@@ -2442,14 +2474,15 @@ Object.assign(F,{
     catch(e){btn.disabled=false;btn.textContent='Send email';formErr(f,isNetErr(e)?'No internet connection. Try again when you’re online.':errMsg(e))}},
   invPaid(f,d){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===d.get('id'));if(!inv||inv.status==='paid')return;const c=invCalc(b,inv),method=String(d.get('method')||'Other'),day=d.get('date')||todayStr();
     const at=day===todayStr()?new Date().toISOString():new Date(parseYmd(day).getTime()+12*36e5).toISOString();
-    const r={id:'inv:'+inv.id,no:inv.no,at,empId:null,lines:inv.lines.map(l=>({itemId:l.itemId||null,name:l.name,qty:l.qty,price:l.price,cost:l.cost||0,mods:[]})),discount:inv.discount>0?{type:'amt',value:inv.discount}:null,disc:c.disc,pts:0,
+    const r={id:'inv:'+inv.id,no:inv.no,at,empId:null,lines:inv.lines.map(l=>({itemId:l.itemId||null,name:l.name,qty:l.qty,price:l.price,cost:l.cost||0,mods:l.mods||[]})),discount:inv.discount>0?{type:'amt',value:inv.discount}:null,disc:c.disc,pts:0,
       sub:c.sub,tax:c.tax,total:c.total,taxRate:b.taxRate,method:method==='Cash'?'cash':method==='Card'?'card':'other',payMethod:method,tendered:c.total,change:0,refunded:false,refundAt:null,refundBy:null,ageCheckedBy:null,ticketName:'Invoice '+inv.no,customerId:inv.customerId||null,pointsEarned:0,source:'Invoice'};
     b.receipts.push(r);for(const l of r.lines){const it=itemById(b,l.itemId);if(it&&it.track)it.stock-=l.qty}
     queue({op:'rpc',fn:'complete_sale',args:{p_business:b.id,p_receipt:r}});
     Object.assign(inv,{status:'paid',paidAt:at,paidMethod:method,receiptId:r.id});save();render();invView(b,inv);toast(inv.no+' marked paid and recorded as a sale.')}});
-document.addEventListener('input',e=>{const t=e.target;if(!t.closest||!t.closest('#inv-form'))return;
-  if(t.name==='ln-name'){const b=biz(UI.ownerBiz),it=b&&b.items.find(i=>i.name.toLowerCase()===t.value.trim().toLowerCase());if(it){const p=t.closest('tr').querySelector('[name=ln-price]');if(p&&!(parseFloat(p.value)>0))p.value=it.price}}
-  invTotals()});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.id==='inv-q'){if(t.value===UI.invQ)return;UI.invQ=t.value;whenReleased(()=>{const el=document.getElementById('inv-pick');if(el)el.innerHTML=invPicker(biz(UI.ownerBiz))});return}
+  if(t.form&&t.form.dataset.form==='invMods'){invModTotal(t.form);return}
+  if(t.closest&&t.closest('#inv-form'))invTotals()});
 document.addEventListener('change',e=>{const t=e.target;if(t.id!=='inv-cust')return;const b=biz(UI.ownerBiz),c=b&&cust(b,t.value);
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v||''};if(c){set('inv-name',c.name);set('inv-email',c.email);set('inv-phone',c.phone);set('inv-addr',c.address)}});
 
