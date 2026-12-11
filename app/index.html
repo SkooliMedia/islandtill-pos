@@ -414,6 +414,7 @@ button.list-row{cursor:pointer}button.list-row:hover{background:var(--surface-2)
 .inv-page .ip-items td{padding:2mm;border-bottom:.2mm solid #dee4e7;text-align:right;vertical-align:top}.inv-page .ip-mods{font-size:8.5pt;color:#606e78;margin-top:.6mm}
 .inv-page .ip-tots{align-self:flex-end;width:64mm;display:flex;flex-direction:column;gap:1.6mm}.inv-page .ip-tots div{display:flex;justify-content:space-between}.inv-page .ip-tots div span:first-child{color:#606e78}
 .inv-page .ip-total{background:var(--acc);color:#fff;font-weight:700;font-size:11.5pt;padding:2mm 2mm 2mm 4mm;margin-top:1mm}.inv-page .ip-total span:first-child{color:#fff!important}
+.inv-page .ip-bal{font-weight:700;font-size:11.5pt;border-top:.3mm solid #13222b;padding-top:1.6mm;margin-top:.6mm}.inv-page .ip-bal span:first-child{color:#13222b!important}
 .inv-page .ip-note div:last-child{white-space:pre-line}.inv-page .ip-foot{margin-top:auto;text-align:center;font-size:9pt;color:#606e78}
 .inv-page.lay-band .ip-band{margin:-16mm -16mm 2mm;height:40mm;box-sizing:border-box;padding:8mm 16mm;background:var(--acc);color:#fff;display:flex;justify-content:space-between;align-items:center}
 .inv-page.lay-band .ip-band-l{display:flex;flex-direction:column;justify-content:center;gap:2mm}.inv-page.lay-band .ip-band .ip-logo{max-width:34mm;max-height:14mm;margin:0}
@@ -1107,7 +1108,7 @@ function viewOwner(){
   if(!b._loaded){ensureLoaded(b.id);return loadingView('Loading '+b.name+'…')}
   const st=subStatus(b);
   if(st.locked&&!IS_ADMIN)return lockScreen(b,'owner');
-  const tabs=[['dashboard','Dashboard'],['receipts','Receipts'],...(INVOICES_ON?[['invoices','Invoices',invList(b).filter(i=>['sent','overdue'].includes(invState(i))).length||null]]:[]),['customers','Customers',(b.customers||[]).length],['items','Items',b.items.length],['modifiers','Modifiers',(b.modifiers||[]).length],['employees','Employees',b.employees.filter(e=>e.active).length],['clock','Time clock'],['cashouts','Shifts'],['receiptsetup','Receipt setup'],['connections','Connections'],['subscription','Subscription'],['settings','Settings']];
+  const tabs=[['dashboard','Dashboard'],['receipts','Receipts'],...(INVOICES_ON?[['invoices','Invoices',invList(b).filter(i=>['sent','partial','overdue'].includes(invState(i))).length||null]]:[]),['customers','Customers',(b.customers||[]).length],['items','Items',b.items.length],['modifiers','Modifiers',(b.modifiers||[]).length],['employees','Employees',b.employees.filter(e=>e.active).length],['clock','Time clock'],['cashouts','Shifts'],['receiptsetup','Receipt setup'],['connections','Connections'],['subscription','Subscription'],['settings','Settings']];
   if(!isOwnerOf(b)){for(let k=tabs.length-1;k>=0;k--)if(OWNER_ONLY.includes(tabs[k][0]))tabs.splice(k,1);if(OWNER_ONLY.includes(UI.ownerTab))UI.ownerTab='dashboard'}
   let banner='';
   if(st.key==='grace')banner=`<div class="banner warn gut"><b>Payment overdue.</b> Your ${h(plan(b.planId).name)} plan was due ${fmtDate(b.paidThrough)}. Access pauses on ${fmtDate(addDays(b.paidThrough,S.platform.graceDays+1))}. <button class="link" data-a="otab" data-t="subscription">How to pay</button></div>`;
@@ -2321,20 +2322,25 @@ const INVOICES_ON=true;
 const INV_PAY=['Cash','Card','Bank transfer','SunCash','Cheque','Other'];
 function invList(b){return b.invoices||(b.invoices=[])}
 function invCalc(b,inv){return calcTicket(inv.lines||[],inv.discount>0?{type:'amt',value:inv.discount}:null,b,0)}
-function invState(inv){if(inv.status==='paid'||inv.status==='void'||inv.status==='draft')return inv.status;return inv.due&&inv.due<todayStr()?'overdue':'sent'}
-const INV_PILL={draft:['neutral','Draft'],sent:['trial','Sent'],overdue:['due','Overdue'],paid:['active','Paid'],void:['locked','Void']};
+// payments made against an invoice (older invoices marked paid in one go have no list: the whole total counts)
+function invPays(inv){return inv.payments||[]}
+function invPaidAmt(b,inv){const P=invPays(inv);if(P.length)return r2(P.reduce((a,p)=>a+p.amount,0));return inv.status==='paid'?invCalc(b,inv).total:0}
+function invBalance(b,inv){return r2(Math.max(0,invCalc(b,inv).total-invPaidAmt(b,inv)))}
+function invState(inv,b){if(inv.status==='void'||inv.status==='paid')return inv.status;const paid=invPays(inv).length>0;if(inv.status==='draft'&&!paid)return'draft';
+  return inv.due&&inv.due<todayStr()?'overdue':paid?'partial':'sent'}
+const INV_PILL={draft:['neutral','Draft'],sent:['trial','Sent'],partial:['trial','Part paid'],overdue:['due','Overdue'],paid:['active','Paid'],void:['locked','Void']};
 function invPill(inv){const[c,l]=INV_PILL[invState(inv)];return`<span class="pill ${c}">${l}</span>`}
 function nextInvNo(b){let n=0;for(const i of invList(b)){const m=/(\d+)$/.exec(i.no||'');if(m)n=Math.max(n,+m[1])}return'INV-'+String(n+1).padStart(4,'0')}
 function invFile(b,inv){return`${inv.no} ${b.name}.pdf`.replace(/[\\/:*?"<>|]+/g,'')}
 
 function ownerInvoices(b){const L=invList(b).slice().sort((a,c)=>(c.date+c.no)<(a.date+a.no)?-1:1);
-  const open=L.filter(i=>['sent','overdue'].includes(invState(i))),owed=r2(open.reduce((s,i)=>s+invCalc(b,i).total,0)),late=open.filter(i=>invState(i)==='overdue');
+  const open=L.filter(i=>['sent','partial','overdue'].includes(invState(i))),owed=r2(open.reduce((s,i)=>s+invBalance(b,i),0)),late=open.filter(i=>invState(i)==='overdue');
   return`<div class="page"><div class="page-head"><div><h1>Invoices</h1><p class="muted">Make an invoice, then download it as a PDF or send it by email or WhatsApp.</p></div>
   <div class="actions"><button class="btn primary" data-a="invNew">New invoice</button></div></div>
   <div class="kpis" style="margin-bottom:16px"><div class="kpi"><span class="eyebrow">Waiting to be paid</span><b class="mono">${money(owed,b)}</b><span class="small muted">${open.length} invoice${open.length===1?'':'s'}</span></div>
-  <div class="kpi"><span class="eyebrow">Overdue</span><b class="mono">${late.length}</b><span class="small muted">${late.length?money(r2(late.reduce((s,i)=>s+invCalc(b,i).total,0)),b):'None'}</span></div></div>
+  <div class="kpi"><span class="eyebrow">Overdue</span><b class="mono">${late.length}</b><span class="small muted">${late.length?money(r2(late.reduce((s,i)=>s+invBalance(b,i),0)),b):'None'}</span></div></div>
   <div class="card flush"><div class="tbl-wrap"><table class="tbl t-inv"><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Due</th><th class="num">Total</th><th></th></tr></thead><tbody>
-  ${L.length?L.map(i=>`<tr class="click" data-a="invOpen" data-id="${i.id}"><td class="mono">${h(i.no)}</td><td>${h(i.billTo&&i.billTo.name||'—')}</td><td>${fmtDate(i.date)}</td><td>${i.due?fmtDate(i.due):'—'}</td><td class="num mono">${money(invCalc(b,i).total,b)}</td><td>${invPill(i)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No invoices yet. Tap New invoice to make your first one.</td></tr>'}
+  ${L.length?L.map(i=>`<tr class="click" data-a="invOpen" data-id="${i.id}"><td class="mono">${h(i.no)}</td><td>${h(i.billTo&&i.billTo.name||'—')}</td><td>${fmtDate(i.date)}</td><td>${i.due?fmtDate(i.due):'—'}</td><td class="num mono">${money(invCalc(b,i).total,b)}${invState(i)==='partial'||(invPays(i).length&&invBalance(b,i)>0)?`<span class="sub">${money(invBalance(b,i),b)} still owed</span>`:''}</td><td>${invPill(i)}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">No invoices yet. Tap New invoice to make your first one.</td></tr>'}
   </tbody></table></div></div></div>`}
 
 /* editor */
@@ -2392,8 +2398,8 @@ function invAddLine(b,line){const inv=UI.invEdit;if(!inv)return;inv.lines=(inv.l
 function invView(b,inv){const st=invState(inv),done=st==='paid'||st==='void';
   openModal(`${modalHead(h(inv.no),h(inv.billTo&&inv.billTo.name||''))}${invPreviewBox(invPageHTML(b,inv))}
   <div class="inv-actions"><button class="btn" data-a="invPdf" data-id="${inv.id}">Download PDF</button><button class="btn" data-a="invEmail" data-id="${inv.id}">Email</button><button class="btn" data-a="invWa" data-id="${inv.id}">WhatsApp</button>
-  ${done?'':`<button class="btn primary" data-a="invPaidAsk" data-id="${inv.id}">Mark paid</button><button class="btn ghost" data-a="invEdit" data-id="${inv.id}">Edit</button>`}
-  ${st==='draft'?`<button class="btn ghost danger" data-a="invDelAsk" data-id="${inv.id}">Delete</button>`:st==='paid'||st==='void'?'':`<button class="btn ghost danger" data-a="invVoidAsk" data-id="${inv.id}">Void</button>`}</div>`,'wide')}
+  ${done?'':`<button class="btn primary" data-a="invPaidAsk" data-id="${inv.id}">Record payment</button>${invPays(inv).length?'':`<button class="btn ghost" data-a="invEdit" data-id="${inv.id}">Edit</button>`}`}
+  ${st==='draft'?`<button class="btn ghost danger" data-a="invDelAsk" data-id="${inv.id}">Delete</button>`:done||invPays(inv).length?'':`<button class="btn ghost danger" data-a="invVoidAsk" data-id="${inv.id}">Void</button>`}</div>`,'wide')}
 
 /* invoice layouts: one set of settings drives both the on-screen A4 page and the PDF */
 const INV_LAYOUTS=[['classic','Classic','Logo on the left, INVOICE on the right'],['band','Bold header','A coloured band across the top'],['minimal','Minimal','Black and white, centred, thin lines']];
@@ -2404,7 +2410,7 @@ function invSample(b){const t=todayStr();return{no:'INV-0001',date:t,due:addDays
   lines:[{name:'Product or service',qty:2,price:20,mods:[]},{name:'Item with options',qty:1,price:35,mods:[{name:'Option',price:35}]}]}}
 
 // the A4 page as HTML (sizes in mm/pt, the same numbers the PDF uses)
-function invPageHTML(b,inv,st){st=st||invStyle(b);const cf=rcfg(b),c=invCalc(b,inv),bt=inv.billTo||{},cur=b.currency||'B$',amt=n=>(n<0?'-':'')+cur+n2(Math.abs(n)),paid=inv.status==='paid';
+function invPageHTML(b,inv,st){st=st||invStyle(b);const cf=rcfg(b),c=invCalc(b,inv),bt=inv.billTo||{},cur=b.currency||'B$',amt=n=>(n<0?'-':'')+cur+n2(Math.abs(n)),paid=inv.status==='paid',pays=invPays(inv),bal=invBalance(b,inv);
   const head=rcptHead(b,cf),logo=cf.showLogo&&b.logo?`<img class="ip-logo" src="${b.logo}" alt="">`:'',
     meta=[['Invoice',inv.no],['Date',fmtDate(inv.date)],...(inv.due?[['Due',fmtDate(inv.due)]]:[]),...(paid?[['Status','PAID']]:[])],
     metaH=`<div class="ip-meta">${meta.map(([k,v])=>`<div><span>${k}</span><b>${h(v)}</b></div>`).join('')}</div>`,
@@ -2420,7 +2426,8 @@ function invPageHTML(b,inv,st){st=st||invStyle(b);const cf=rcfg(b),c=invCalc(b,i
   const notes=[['NOTES',inv.notes],['HOW TO PAY',cf.invoicePay]].filter(x=>x[1]).map(([t,v])=>`<div class="ip-note"><div class="ip-lbl">${t}</div><div>${h(v)}</div></div>`).join('');
   return`<div class="inv-page lay-${st.lay}" style="--acc:${st.acc}">${top}
   <table class="ip-items"><thead><tr><th>ITEM</th><th>QTY</th><th>PRICE</th><th>AMOUNT</th></tr></thead><tbody>${rows}</tbody></table>
-  <div class="ip-tots">${tots.map(([k,v])=>`<div><span>${h(k)}</span><span>${v}</span></div>`).join('')}<div class="ip-total"><span>${paid?'Total paid':'Total due'}</span><span>${amt(c.total)}</span></div></div>
+  <div class="ip-tots">${tots.map(([k,v])=>`<div><span>${h(k)}</span><span>${v}</span></div>`).join('')}<div class="ip-total"><span>${pays.length?'Total':paid?'Total paid':'Total due'}</span><span>${amt(c.total)}</span></div>
+  ${pays.map(p=>`<div><span>Paid ${fmtDate(localYmd(p.at))} · ${h(p.method)}</span><span>-${amt(p.amount)}</span></div>`).join('')}${pays.length?`<div class="ip-bal"><span>Balance due</span><span>${amt(bal)}</span></div>`:''}</div>
   ${notes}${b.receiptFooter?`<div class="ip-foot">${h(b.receiptFooter)}</div>`:''}</div>`}
 // fit the 210mm page to whatever space there is
 function invPreviewBox(html){return`<div class="inv-scale"><div class="inv-scale-in">${html}</div></div>`}
@@ -2462,8 +2469,11 @@ async function invPdf(b,inv,stOverride){const J=await loadJsPdf(),d=new J({unit:
   // totals
   y+=3;if(y>240){d.addPage();y=M+6}
   for(const[k,v]of[['Subtotal',amt(c.sub)],...(c.disc?[['Discount','-'+amt(c.disc)]]:[]),[`VAT ${b.taxRate||0}%${b.taxIncluded?' (incl.)':''}`,amt(c.tax)]]){font('normal',10,mut);T(k,W-M-60,y);font('normal',10,ink);T(v,W-M-2,y,{align:'right'});y+=5.6}
-  if(st.lay==='minimal'){d.setDrawColor(...ink);d.setLineWidth(0.4);d.line(W-M-64,y-3,W-M,y-3);font('bold',12,ink);T(paid?'Total paid':'Total due',W-M-60,y+2.4);T(amt(c.total),W-M-2,y+2.4,{align:'right'});y+=14}
-  else{d.setFillColor(...acc);d.rect(W-M-64,y-4.4,64,8.4,'F');font('bold',11.5,white);T(paid?'Total paid':'Total due',W-M-60,y+1.2);T(amt(c.total),W-M-2,y+1.2,{align:'right'});y+=14}
+  const pays=invPays(inv),totLbl=pays.length?'Total':paid?'Total paid':'Total due';
+  if(st.lay==='minimal'){d.setDrawColor(...ink);d.setLineWidth(0.4);d.line(W-M-64,y-3,W-M,y-3);font('bold',12,ink);T(totLbl,W-M-60,y+2.4);T(amt(c.total),W-M-2,y+2.4,{align:'right'});y+=pays.length?9:14}
+  else{d.setFillColor(...acc);d.rect(W-M-64,y-4.4,64,8.4,'F');font('bold',11.5,white);T(totLbl,W-M-60,y+1.2);T(amt(c.total),W-M-2,y+1.2,{align:'right'});y+=pays.length?9:14}
+  if(pays.length){for(const p of pays){font('normal',9.5,mut);T(`Paid ${fmtDate(localYmd(p.at))} · ${p.method}`,W-M-60,y);font('normal',9.5,ink);T('-'+amt(p.amount),W-M-2,y,{align:'right'});y+=5.2}
+    d.setDrawColor(...ink);d.setLineWidth(0.3);d.line(W-M-64,y-2.6,W-M,y-2.6);font('bold',11.5,ink);T('Balance due',W-M-60,y+2.2);T(amt(invBalance(b,inv)),W-M-2,y+2.2,{align:'right'});y+=12}
   for(const[t,body]of[['NOTES',inv.notes],['HOW TO PAY',cf.invoicePay]]){if(!body)continue;const ls=d.splitTextToSize(body,W-2*M);if(y+ls.length*4.6+8>282){d.addPage();y=M+6}
     font('bold',8.5,mut);T(t,M,y);y+=5;font('normal',10,ink);T(ls,M,y);y+=ls.length*4.6+5}
   if(b.receiptFooter){font('normal',9,mut);T(b.receiptFooter,W/2,290,{align:'center'})}
@@ -2472,7 +2482,7 @@ async function invPdf(b,inv,stOverride){const J=await loadJsPdf(),d=new J({unit:
 function dlBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 function blobB64(blob){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(blob)})}
 function waNumber(p){let d=String(p||'').replace(/\D/g,'');if(d.length===7)d='1242'+d;else if(d.length===10)d='1'+d;return d.length>=11?d:''}
-function invMsg(b,inv){const c=invCalc(b,inv);return`Hi ${((inv.billTo&&inv.billTo.name)||'').split(' ')[0]||'there'}, here is invoice ${inv.no} from ${b.name} for ${money(c.total,b)}${inv.due&&inv.status!=='paid'?`, due ${fmtDate(inv.due)}`:''}. Thank you!`}
+function invMsg(b,inv){const c=invCalc(b,inv),bal=invBalance(b,inv),part=invPays(inv).length&&bal>0;return`Hi ${((inv.billTo&&inv.billTo.name)||'').split(' ')[0]||'there'}, here is invoice ${inv.no} from ${b.name} for ${money(c.total,b)}${part?` (${money(bal,b)} still owed)`:''}${inv.due&&bal>0?`, due ${fmtDate(inv.due)}`:''}. Thank you!`}
 function invMarkSent(b,inv,how){if(inv.status==='draft'){inv.status='sent';inv.sentAt=new Date().toISOString()}inv.sentVia=how;save()}
 
 function invCommit(b,inv){if(!inv)return;inv.lines=(inv.lines||[]).filter(l=>l.name).map(l=>({itemId:l.itemId||null,name:l.name,qty:l.qty,price:l.price,cost:l.cost||0,mods:l.mods||[]}));
@@ -2508,11 +2518,12 @@ Object.assign(A,{
     <label class="field"><span>Subject</span><input class="input" name="subject" value="${h('Invoice '+inv.no+' from '+b.name)}"></label>
     <label class="field"><span>Message</span><textarea class="input" name="message" rows="4">${h(invMsg(b,inv))}</textarea></label>
     <p class="form-err"></p><div class="modal-actions"><span class="grow"></span><button type="button" class="btn" data-a="invOpen" data-id="${inv.id}">Back</button><button class="btn primary">Send email</button></div></form>`)},
-  invPaidAsk(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;
-    openModal(`${modalHead('Mark '+h(inv.no)+' paid',money(invCalc(b,inv).total,b)+' will be recorded as a sale.')}<form data-form="invPaid" novalidate style="display:flex;flex-direction:column;gap:14px"><input type="hidden" name="id" value="${inv.id}">
+  invPaidAsk(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;const bal=invBalance(b,inv),paid=invPaidAmt(b,inv);
+    openModal(`${modalHead('Record a payment',h(inv.no)+' · '+(paid?money(bal,b)+' still owed of '+money(invCalc(b,inv).total,b):money(bal,b)+' owed'))}<form data-form="invPaid" novalidate style="display:flex;flex-direction:column;gap:14px"><input type="hidden" name="id" value="${inv.id}">
+    <label class="field"><span>Amount (${h(b.currency||'B$')})</span><input class="input big mono" name="amount" id="ip-amt" type="number" step="0.01" min="0.01" max="${bal}" inputmode="decimal" value="${n2(bal)}"><small>For a deposit, change this to the amount they paid.</small></label>
     <label class="field"><span>How did they pay?</span><select class="input" name="method">${INV_PAY.map(m=>`<option>${m}</option>`).join('')}</select></label>
     <label class="field"><span>Date paid</span><input class="input" name="date" type="date" value="${todayStr()}"></label>
-    <p class="form-err"></p><div class="modal-actions"><span class="grow"></span><button type="button" class="btn" data-a="invOpen" data-id="${inv.id}">Back</button><button class="btn primary">Mark paid</button></div></form>`,'sm')},
+    <p class="form-err"></p><div class="modal-actions"><span class="grow"></span><button type="button" class="btn" data-a="invOpen" data-id="${inv.id}">Back</button><button class="btn primary">Record payment</button></div></form>`,'sm')},
   invVoidAsk(t){openModal(`${modalHead('Void this invoice?','It stays in your list marked Void, and can’t be paid or edited.')}<div class="modal-actions"><span class="grow"></span><button class="btn" data-a="invOpen" data-id="${h(t.dataset.id)}">Back</button><button class="btn danger" data-a="invVoid" data-id="${h(t.dataset.id)}">Void invoice</button></div>`,'sm')},
   invVoid(t){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===t.dataset.id);if(!inv)return;inv.status='void';inv.voidAt=new Date().toISOString();save();closeModal();render();toast(inv.no+' voided.')},
   invDelAsk(t){openModal(`${modalHead('Delete this draft?','This can’t be undone.')}<div class="modal-actions"><span class="grow"></span><button class="btn" data-a="invOpen" data-id="${h(t.dataset.id)}">Back</button><button class="btn danger" data-a="invDel" data-id="${h(t.dataset.id)}">Delete draft</button></div>`,'sm')},
@@ -2532,13 +2543,23 @@ Object.assign(F,{
         if(j.error==='not_setup')return formErr(f,'Email sending isn’t switched on yet. Use Download PDF and attach it to an email for now.');return formErr(f,j.error||'The email couldn’t be sent. Try again.')}
       if(!inv.billTo.email){inv.billTo.email=to}invMarkSent(b,inv,'email');render();invView(b,inv);toast('Invoice emailed to '+to+'.')}
     catch(e){btn.disabled=false;btn.textContent='Send email';formErr(f,isNetErr(e)?'No internet connection. Try again when you’re online.':errMsg(e))}},
-  invPaid(f,d){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===d.get('id'));if(!inv||inv.status==='paid')return;const c=invCalc(b,inv),method=String(d.get('method')||'Other'),day=d.get('date')||todayStr();
-    const at=day===todayStr()?new Date().toISOString():new Date(parseYmd(day).getTime()+12*36e5).toISOString();
-    const r={id:'inv:'+inv.id,no:inv.no,at,empId:null,lines:inv.lines.map(l=>({itemId:l.itemId||null,name:l.name,qty:l.qty,price:l.price,cost:l.cost||0,mods:l.mods||[]})),discount:inv.discount>0?{type:'amt',value:inv.discount}:null,disc:c.disc,pts:0,
-      sub:c.sub,tax:c.tax,total:c.total,taxRate:b.taxRate,method:method==='Cash'?'cash':method==='Card'?'card':'other',payMethod:method,tendered:c.total,change:0,refunded:false,refundAt:null,refundBy:null,ageCheckedBy:null,ticketName:'Invoice '+inv.no,customerId:inv.customerId||null,pointsEarned:0,source:'Invoice'};
-    b.receipts.push(r);for(const l of r.lines){const it=itemById(b,l.itemId);if(it&&it.track)it.stock-=l.qty}
-    queue({op:'rpc',fn:'complete_sale',args:{p_business:b.id,p_receipt:r}});
-    Object.assign(inv,{status:'paid',paidAt:at,paidMethod:method,receiptId:r.id});save();render();invView(b,inv);toast(inv.no+' marked paid and recorded as a sale.')}});
+  invPaid(f,d){const b=biz(UI.ownerBiz),inv=invList(b).find(x=>x.id===d.get('id'));if(!inv||['paid','void'].includes(inv.status))return;
+    const c=invCalc(b,inv),bal=invBalance(b,inv),amount=r2(parseFloat(d.get('amount'))||0),method=String(d.get('method')||'Other'),day=d.get('date')||todayStr();
+    if(!(amount>0))return formErr(f,'Enter the amount they paid.');if(amount>bal+0.005)return formErr(f,'That’s more than the '+money(bal,b)+' still owed.');
+    const at=day===todayStr()?new Date().toISOString():new Date(parseYmd(day).getTime()+12*36e5).toISOString(),first=!invPays(inv).length,whole=first&&Math.abs(amount-c.total)<0.005;
+    const base={empId:null,disc:0,discount:null,pts:0,taxRate:b.taxRate,method:method==='Cash'?'cash':method==='Card'?'card':'other',payMethod:method,change:0,refunded:false,refundAt:null,refundBy:null,ageCheckedBy:null,customerId:inv.customerId||null,pointsEarned:0,source:'Invoice'};
+    let r;
+    if(whole){// paid in one go: the sale carries the invoice's items (and takes them off stock)
+      r=Object.assign({},base,{id:'inv:'+inv.id,no:inv.no,at,lines:inv.lines.map(l=>({itemId:l.itemId||null,name:l.name,qty:l.qty,price:l.price,cost:l.cost||0,mods:l.mods||[]})),discount:inv.discount>0?{type:'amt',value:inv.discount}:null,disc:c.disc,sub:c.sub,tax:c.tax,total:c.total,tendered:c.total,ticketName:'Invoice '+inv.no});
+      for(const l of r.lines){const it=itemById(b,l.itemId);if(it&&it.track)it.stock-=l.qty}}
+    else{// part payment: the sale is the amount paid (VAT in the same share as the invoice); stock comes off with the first payment
+      const k=invPays(inv).length+1,tax=c.total>0?r2(amount*c.tax/c.total):0,last=Math.abs(amount-bal)<0.005;
+      r=Object.assign({},base,{id:'inv:'+inv.id+':'+k,no:inv.no+'-'+k,at,lines:[{itemId:null,name:(first?'Deposit on ':last?'Final payment on ':'Payment on ')+'invoice '+inv.no,qty:1,price:amount,cost:0,mods:[]}],sub:b.taxIncluded?amount:r2(amount-tax),tax,total:amount,tendered:amount,ticketName:'Invoice '+inv.no});
+      if(first&&!inv.stockDone)for(const l of inv.lines){const it=itemById(b,l.itemId);if(it&&it.track){it.stock-=l.qty;counterSet(b,'item',it.id,it.stock)}}}
+    inv.stockDone=true;b.receipts.push(r);queue({op:'rpc',fn:'complete_sale',args:{p_business:b.id,p_receipt:r}});
+    inv.payments=(inv.payments||[]).concat([{id:r.id,amount,method,at}]);if(inv.status==='draft')inv.status='sent';
+    const left=invBalance(b,inv);if(left<0.005)Object.assign(inv,{status:'paid',paidAt:at,paidMethod:method,receiptId:r.id});
+    save();render();invView(b,inv);toast(left<0.005?inv.no+' is fully paid.':money(amount,b)+' recorded. '+money(left,b)+' still owed.')}});
 document.addEventListener('input',e=>{const t=e.target;
   if(t.name==='invColor'){document.querySelectorAll('.lay-card .inv-page').forEach(p=>p.style.setProperty('--acc',t.value));return}
   if(t.id==='inv-q'){if(t.value===UI.invQ)return;UI.invQ=t.value;whenReleased(()=>{const el=document.getElementById('inv-pick');if(el)el.innerHTML=invPicker(biz(UI.ownerBiz))});return}
